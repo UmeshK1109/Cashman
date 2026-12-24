@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0b0f14" />
+  <link rel="manifest" href="./manifest.json" />
+  <title>Site Expense & Cash Ledger</title>
+  <style>
+    :root { --bg:#0b0f14; --card:#141b24; --line:#263242; --txt:#f3f6fa; --mut:#9fb0c3; --ok:#22c55e; --bad:#ef4444; --btn:#2563eb; --warn:#f59e0b; }
+    * { box-sizing:border-box; font-family:system-ui,-apple-system,sans-serif; }
+    body { margin:0; background:var(--bg); color:var(--txt); padding:12px; }
+    .wrap { max-width:760px; margin:0 auto; }
+    .top { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
+    .pill { font-size:12px; padding:5px 10px; border-radius:999px; background:var(--card); border:1px solid var(--line); color:var(--mut); }
+    .grid4 { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; margin:10px 0; }
+    @media(min-width:600px){ .grid4 { grid-template-columns:repeat(4,1fr); } }
+    .kpi { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px; }
+    .kpi small { color:var(--mut); display:block; font-size:11px; }
+    .kpi b { font-size:16px; }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px; margin-bottom:10px; }
+    .row { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px; }
+    .row3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-bottom:8px; }
+    input,select,button { width:100%; padding:10px; border-radius:10px; border:1px solid var(--line); background:#0e141c; color:var(--txt); font-size:14px; }
+    .actions { display:grid; grid-template-columns:1.2fr 1fr 1fr; gap:8px; }
+    button { cursor:pointer; font-weight:600; border:none; }
+    .primary { background:var(--btn); }
+    .save { background:var(--ok); color:#06130a; }
+    .ghost { background:#1e293b; border:1px solid var(--line); font-size:13px; padding:8px; }
+    .danger { background:#3f151a; color:#fca5a5; border:1px solid #7f1d1d; width:auto; padding:5px 9px; font-size:12px; }
+    .edit { background:#1e293b; color:#93c5fd; border:1px solid #334155; width:auto; padding:5px 9px; font-size:12px; }
+    .item { display:flex; justify-content:space-between; align-items:flex-start; padding:10px 0; border-bottom:1px solid var(--line); gap:8px; }
+    .item:last-child { border-bottom:none; }
+    .in { color:var(--ok); font-weight:700; text-align:right; }
+    .out { color:var(--bad); font-weight:700; text-align:right; }
+    .mut { color:var(--mut); font-size:12px; }
+    .badge { display:inline-block; font-size:11px; padding:2px 6px; border-radius:6px; background:#1e293b; color:#cbd5e1; margin-left:4px; }
+    .people { display:flex; flex-wrap:wrap; gap:6px; }
+    .pchip { background:#0e141c; border:1px solid var(--line); border-radius:10px; padding:6px 10px; font-size:12px; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <h2 style="margin:0;font-size:19px;">Site Expense & Cash Ledger</h2>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+      <span class="pill" id="saveStatus">Ready</span>
+      <span class="pill" id="clockNow">--:--:--</span>
+    </div>
+  </div>
+
+  <div class="grid4">
+    <div class="kpi"><small>Fund In</small><b id="kFund" style="color:var(--ok)">₹0</b></div>
+    <div class="kpi"><small>Expenses</small><b id="kExp" style="color:var(--bad)">₹0</b></div>
+    <div class="kpi"><small>Net Balance</small><b id="kBal">₹0</b></div>
+    <div class="kpi"><small>Cash in Hand</small><b id="kCash" style="color:var(--warn)">₹0</b></div>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <input id="site" placeholder="Site (e.g. Ambala / ITME)" list="siteList" />
+      <input id="date" type="date" />
+    </div>
+    <div class="row3">
+      <select id="type">
+        <option value="EXPENSE">OUT / Expense (-)</option>
+        <option value="FUND">IN / Fund (+)</option>
+      </select>
+      <select id="mode">
+        <option value="Cash">Cash</option>
+        <option value="UPI">UPI</option>
+        <option value="Bank">Bank</option>
+      </select>
+      <input id="amount" type="number" inputmode="decimal" placeholder="Amount (₹)" />
+    </div>
+    <div class="row">
+      <input id="category" placeholder="Category (Food, Fuel, Crew)" list="catList" />
+      <input id="person" placeholder="Person / Vendor" list="personList" />
+    </div>
+    <div class="row">
+      <input id="note" placeholder="Note / Challan / Bill ref" />
+      <input id="editId" type="hidden" />
+      <button class="ghost" onclick="resetForm()">Clear Form</button>
+    </div>
+    <div class="actions">
+      <button class="primary" id="addBtn" onclick="saveEntry()">+ Add Entry</button>
+      <button class="save" onclick="selfSave(true)">Save Now</button>
+      <button class="ghost" onclick="exportCSV()">Export CSV</button>
+    </div>
+    <div style="margin-top:8px;display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+      <button class="ghost" onclick="exportJSON()">Backup JSON</button>
+      <label class="ghost" style="text-align:center;cursor:pointer;border-radius:10px;">
+        Restore JSON
+        <input type="file" accept=".json" style="display:none" onchange="importJSON(event)" />
+      </label>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="mut" style="margin-bottom:6px;">Person-wise Net (Fund In − Expense)</div>
+    <div class="people" id="peopleSummary"></div>
+  </div>
+
+  <div class="card">
+    <div class="row3" style="margin-bottom:8px;">
+      <select id="fSite" onchange="render()"><option value="">All Sites</option></select>
+      <select id="fType" onchange="render()">
+        <option value="">All Types</option>
+        <option value="FUND">IN Only</option>
+        <option value="EXPENSE">OUT Only</option>
+      </select>
+      <input id="fSearch" placeholder="Search person/note..." oninput="render()" />
+    </div>
+    <div id="list"></div>
+  </div>
+
+  <datalist id="siteList"></datalist>
+  <datalist id="catList">
+    <option value="Food"><option value="Fuel"><option value="Crew"><option value="Material"><option value="Advance"><option value="Travel">
+  </datalist>
+  <datalist id="personList"></datalist>
+</div>
+
+<script>
+const KEY = "site_cash_ledger_v2";
+let state = loadState();
+let autoTimer = null;
+
+function nowParts() {
+  const d = new Date();
+  const yyyy = d.getFullYear();
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const dd = String(d.getDate()).padStart(2, "0");
+  const time = d.toLocaleTimeString("en-IN", { hour12: true, hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  return { date: `${yyyy}-${mm}-${dd}`, time, iso: d.toISOString() };
+}
+
+function loadState() {
+  try { return JSON.parse(localStorage.getItem(KEY)) || { entries: [], lastSite: "" }; }
+  catch { return { entries: [], lastSite: "" }; }
+}
+
+function saveLocal(label = "Auto-saved") {
+  localStorage.setItem(KEY, JSON.stringify(state));
+  const p = nowParts();
+  document.getElementById("saveStatus").textContent = `${label} ${p.time}`;
+}
+
+function scheduleAutoSave() {
+  clearTimeout(autoTimer);
+  document.getElementById("saveStatus").textContent = "Saving...";
+  autoTimer = setTimeout(() => saveLocal("Auto-saved"), 300);
+}
+
+function selfSave(downloadBackup = false) {
+  saveLocal("Saved");
+  if (downloadBackup) exportJSON(true);
+}
+
+function resetForm() {
+  document.getElementById("editId").value = "";
+  document.getElementById("amount").value = "";
+  document.getElementById("person").value = "";
+  document.getElementById("note").value = "";
+  document.getElementById("addBtn").textContent = "+ Add Entry";
+}
+
+function saveEntry() {
+  const editId = document.getElementById("editId").value;
+  const site = (document.getElementById("site").value || "General").trim();
+  const date = document.getElementById("date").value || nowParts().date;
+  const type = document.getElementById("type").value;
+  const mode = document.getElementById("mode").value;
+  const amount = Number(document.getElementById("amount").value);
+  const category = (document.getElementById("category").value || "General").trim();
+  const person = (document.getElementById("person").value || "Unassigned").trim();
+  const note = (document.getElementById("note").value || "").trim();
+  const stamp = nowParts();
+
+  if (!amount || amount <= 0) return alert("Valid amount daalein");
+
+  if (editId) {
+    const idx = state.entries.findIndex(e => e.id === editId);
+    if (idx > -1) {
+      state.entries[idx] = {
+        ...state.entries[idx],
+        site, date, type, mode, amount, category, person, note,
+        updatedAt: stamp.iso,
+        updatedTime: stamp.time
+      };
+    }
+    resetForm();
+  } else {
+    const dup = state.entries.find(e => e.date === date && e.site === site && e.type === type && e.amount === amount && e.person === person && e.note === note);
+    if (dup && !confirm("Same entry pehle se hai. Phir bhi add karein?")) return;
+
+    state.entries.unshift({
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+      site, date,
+      inOutTime: stamp.time,
+      recordedAt: stamp.iso,
+      type, mode, amount, category, person, note
+    });
+    document.getElementById("amount").value = "";
+    document.getElementById("note").value = "";
+  }
+
+  state.lastSite = site;
+  render();
+  scheduleAutoSave();
+}
+
+function editEntry(id) {
+  const e = state.entries.find(x => x.id === id);
+  if (!e) return;
+  document.getElementById("editId").value = e.id;
+  document.getElementById("site").value = e.site;
+  document.getElementById("date").value = e.date;
+  document.getElementById("type").value = e.type;
+  document.getElementById("mode").value = e.mode || "Cash";
+  document.getElementById("amount").value = e.amount;
+  document.getElementById("category").value = e.category;
+  document.getElementById("person").value = e.person || "";
+  document.getElementById("note").value = e.note || "";
+  document.getElementById("addBtn").textContent = "Update Entry";
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function deleteEntry(id) {
+  if (!confirm("Ye entry delete karni hai?")) return;
+  state.entries = state.entries.filter(x => x.id !== id);
+  render();
+  scheduleAutoSave();
+}
+
+function render() {
+  let fund = 0, exp = 0, cashNet = 0;
+  const sites = new Set(), persons = new Set(), personMap = {};
+
+  for (const e of state.entries) {
+    sites.add(e.site);
+    const p = e.person || "Unassigned";
+    persons.add(p);
+    if (!personMap[p]) personMap[p] = 0;
+
+    if (e.type === "FUND") {
+      fund += e.amount;
+      personMap[p] += e.amount;
+      if ((e.mode || "Cash") === "Cash") cashNet += e.amount;
+    } else {
+      exp += e.amount;
+      personMap[p] -= e.amount;
+      if ((e.mode || "Cash") === "Cash") cashNet -= e.amount;
+    }
+  }
+
+  document.getElementById("kFund").textContent = "₹" + fund.toLocaleString("en-IN");
+  document.getElementById("kExp").textContent = "₹" + exp.toLocaleString("en-IN");
+  document.getElementById("kBal").textContent = "₹" + (fund - exp).toLocaleString("en-IN");
+  document.getElementById("kCash").textContent = "₹" + cashNet.toLocaleString("en-IN");
+
+  const fSite = document.getElementById("fSite");
+  const curSiteFilter = fSite.value;
+  fSite.innerHTML = `<option value="">All Sites</option>` + [...sites].map(s => `<option value="${s}">${s}</option>`).join("");
+  fSite.value = curSiteFilter;
+
+  document.getElementById("siteList").innerHTML = [...sites].map(s => `<option value="${s}">`).join("");
+  document.getElementById("personList").innerHTML = [...persons].map(p => `<option value="${p}">`).join("");
+
+  const pEntries = Object.entries(personMap);
+  document.getElementById("peopleSummary").innerHTML = pEntries.length
+    ? pEntries.map(([name, val]) => `<div class="pchip"><b>${name}</b>: <span style="color:${val>=0?'var(--ok)':'var(--bad)'}">${val>=0?'+':''}₹${val.toLocaleString("en-IN")}</span></div>`).join("")
+    : `<span class="mut">No person data yet.</span>`;
+
+  const fType = document.getElementById("fType").value;
+  const q = (document.getElementById("fSearch").value || "").toLowerCase().trim();
+
+  const filtered = state.entries.filter(e => {
+    if (curSiteFilter && e.site !== curSiteFilter) return false;
+    if (fType && e.type !== fType) return false;
+    if (q && !`${e.site} ${e.person} ${e.category} ${e.note}`.toLowerCase().includes(q)) return false;
+    return true;
+  });
+
+  const list = document.getElementById("list");
+  if (!filtered.length) {
+    list.innerHTML = `<div class="mut">Koi matching entry nahi mili.</div>`;
+    return;
+  }
+
+  list.innerHTML = filtered.map(e => `
+    <div class="item">
+      <div>
+        <div>
+          <b>${e.site}</b> · ${e.category}
+          <span class="badge">${e.type === "FUND" ? "IN" : "OUT"}</span>
+          <span class="badge">${e.mode || "Cash"}</span>
+        </div>
+        <div class="mut">Person: ${e.person || "Unassigned"} ${e.note ? "· " + e.note : ""}</div>
+        <div class="mut">Date: ${e.date} · Actual Time: ${e.inOutTime || "--:--:--"}</div>
+      </div>
+      <div>
+        <div class="${e.type === "FUND" ? "in" : "out"}">${e.type === "FUND" ? "+" : "-"}₹${e.amount.toLocaleString("en-IN")}</div>
+        <div style="display:flex;gap:4px;margin-top:6px;justify-content:flex-end;">
+          <button class="edit" onclick="editEntry('${e.id}')">Edit</button>
+          <button class="danger" onclick="deleteEntry('${e.id}')">Del</button>
+        </div>
+      </div>
+    </div>
+  `).join("");
+}
+
+function exportJSON(silent = false) {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `site-cash-ledger-${nowParts().date}.json`;
+  a.click();
+  if (!silent) document.getElementById("saveStatus").textContent = "JSON Saved";
+}
+
+function importJSON(ev) {
+  const file = ev.target.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(reader.result);
+      if (!Array.isArray(parsed.entries)) return alert("Invalid JSON backup");
+      state = parsed;
+      saveLocal("Restored");
+      render();
+    } catch { alert("File read error"); }
+  };
+  reader.readAsText(file);
+}
+
+function exportCSV() {
+  const rows = [["Date","Actual Time","Site","IN/OUT","Mode","Category","Person","Amount","Note"]];
+  for (const e of state.entries) {
+    rows.push([e.date, e.inOutTime || "", e.site, e.type, e.mode || "Cash", e.category, e.person || "", e.amount, e.note || ""]);
+  }
+  const csv = rows.map(r => r.map(v => `"${String(v ?? "").replace(/"/g,'""')}"`).join(",")).join("\n");
+  const blob = new Blob([csv], { type: "text/csv" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `site-cash-ledger-${nowParts().date}.csv`;
+  a.click();
+}
+
+document.getElementById("date").value = nowParts().date;
+if (state.lastSite) document.getElementById("site").value = state.lastSite;
+setInterval(() => {
+  document.getElementById("clockNow").textContent = nowParts().time;
+}, 1000);
+
+window.addEventListener("visibilitychange", () => {
+  if (document.hidden) saveLocal("Bg-saved");
+});
+
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("./sw.js").catch(() => {});
+}
+
+render();
+</script>
+</body>
+</html>
