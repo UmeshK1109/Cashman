@@ -39,9 +39,9 @@
     }
     .site-title { font-weight: 800; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .badge {
-      background: color-mix(in srgb, var(--badge) 18%, transparent);
+      background: rgba(56, 189, 248, 0.16);
       color: var(--badge);
-      border: 1px solid color-mix(in srgb, var(--badge) 45%, transparent);
+      border: 1px solid rgba(56, 189, 248, 0.45);
       border-radius: 999px; padding: 3px 9px; font-size: 11px; font-weight: 700; white-space: nowrap;
     }
     .badge.warn { background: rgba(245,158,11,0.16); color: #fcd34d; border-color: rgba(245,158,11,0.45); }
@@ -67,7 +67,6 @@
       background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
       border-radius: 999px; padding: 5px 10px; font-size: 12px;
     }
-    .chip.active { border-color: var(--accent); color: var(--accent); font-weight: 700; }
     .entry {
       background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px;
       padding: 10px; margin-bottom: 8px; display: flex; justify-content: space-between; gap: 8px; align-items: center;
@@ -104,3 +103,680 @@
     }
     .home-bar button {
       background: transparent; border: none; border-radius: 10px; padding: 8px 4px;
+      font-size: 12px; color: var(--muted);
+    }
+    .home-bar button.active {
+      background: rgba(34, 197, 94, 0.16);
+      color: var(--accent); font-weight: 800;
+    }
+    .plans { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-top: 10px; }
+    .plan { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
+    .modal-backdrop.open { display: flex; align-items: center; justify-content: center; padding: 14px; }
+    .modal { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px; width: 100%; max-width: 480px; }
+    .hidden { display: none !important; }
+    .switch-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+  </style>
+</head>
+<body>
+
+  <header class="header">
+    <div class="header-left">
+      <button class="icon-btn" onclick="toggleDrawer(true)" aria-label="Menu">☰</button>
+      <div class="site-title" id="headerSiteTitle">Home • Ambala</div>
+    </div>
+    <div style="display:flex;gap:6px;align-items:center;">
+      <span id="headerPlanBadge" class="badge">Test Unlock</span>
+      <span id="headerSyncBadge" class="badge warn">Unsaved</span>
+    </div>
+  </header>
+
+  <div id="drawerBackdrop" class="drawer-backdrop" onclick="if(event.target===this)toggleDrawer(false)">
+    <nav class="drawer">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong>Cashman Menu</strong>
+        <button class="icon-btn" onclick="toggleDrawer(false)">✕</button>
+      </div>
+      <div class="drawer-section">Navigation</div>
+      <button class="drawer-item" onclick="goTab('home')">🏠 Home</button>
+      <button class="drawer-item" onclick="goTab('drive')">☁️ Connect Drive</button>
+      <button class="drawer-item" onclick="goTab('save')">💾 Save Data</button>
+      <button class="drawer-item" onclick="goTab('archive')">📁 Old Site Record</button>
+      <button class="drawer-item" onclick="goTab('pro')">⭐ Go Pro (7-Day Trial)</button>
+      <button class="drawer-item" onclick="goTab('settings')">🎨 Settings & Customize</button>
+      <div class="drawer-section">Sites & Actions</div>
+      <button class="drawer-item" onclick="toggleDrawer(false);openNewSiteModal();">+ New Site</button>
+      <button class="drawer-item" onclick="toggleDrawer(false);shareWhatsApp();">📲 WhatsApp Summary</button>
+      <button class="drawer-item" onclick="toggleDrawer(false);exportCSV();">📄 Export CSV</button>
+    </nav>
+  </div>
+
+  <main class="wrap">
+    <div id="bootError" class="alert hidden"></div>
+
+    <section id="tab-home">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <strong>New Entry — <span id="formSiteLabel">Ambala</span></strong>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <select id="siteSwitcher" onchange="switchSite(this.value)"></select>
+            <button onclick="openNewSiteModal()">+ Site</button>
+          </div>
+        </div>
+        <div class="form-grid">
+          <select id="entryBucket">
+            <option value="site">Site Pool</option>
+            <option value="personal">My Add Amt</option>
+          </select>
+          <select id="entryType">
+            <option value="OUT">OUT (Expense)</option>
+            <option value="IN">IN (Fund / Add)</option>
+          </select>
+          <select id="entryCategory" onchange="renderSuggestions()">
+            <option>Food</option><option>Hotel</option><option>Fuel</option>
+            <option>Crew</option><option>Material</option><option>Advance</option><option>Other</option>
+          </select>
+          <input id="entryAmount" type="number" placeholder="Amount (₹)" />
+          <input id="entryPerson" list="personList" placeholder="Person / Vendor" oninput="renderSuggestions()" />
+          <datalist id="personList"></datalist>
+          <input id="entryNote" placeholder="Note" />
+        </div>
+        <div id="personSuggestions" class="chips"></div>
+        <div class="row">
+          <button class="primary" style="flex:1;" onclick="addEntry()">Save Entry</button>
+          <button onclick="shareWhatsApp()">WhatsApp</button>
+        </div>
+      </div>
+
+      <div id="lowAlert" class="alert hidden"></div>
+
+      <div id="kpiSection" class="grid-3">
+        <div class="card" style="margin:0;"><div class="kpi-label">Site Pool</div><div id="kpiPool" class="kpi-val">₹0</div></div>
+        <div class="card" style="margin:0;"><div class="kpi-label">My Add Amt</div><div id="kpiAdd" class="kpi-val">₹0</div></div>
+        <div class="card" style="margin:0;"><div class="kpi-label">Cash in Hand</div><div id="kpiTotal" class="kpi-val">₹0</div></div>
+      </div>
+
+      <div id="adBanner" class="ad-box" style="margin-top:12px;">
+        Testing Mode Active (All Pro Features Unlocked) • <a href="#" onclick="event.preventDefault();goTab('pro');" style="color:var(--badge);">View Plans</a>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <strong>Entries (<span id="entryCount">0</span>) <span id="personFilterBadge" class="badge hidden"></span></strong>
+          <div style="display:flex;gap:6px;">
+            <button id="clearFilterBtn" class="hidden" style="padding:5px 10px;font-size:12px;" onclick="clearPersonFilter()">Clear Filter</button>
+            <button class="accent-outline" style="padding:5px 10px;font-size:12px;" onclick="archiveCurrentSite()">Archive Site</button>
+          </div>
+        </div>
+        <div id="entriesList" style="margin-top:8px;"></div>
+      </div>
+
+      <div id="peopleSection" class="card">
+        <strong>Person-Wise Issued Record (Tap to Filter)</strong>
+        <div id="peopleList" style="margin-top:8px;"></div>
+      </div>
+    </section>
+
+    <section id="tab-drive" class="hidden">
+      <div class="card">
+        <strong>Connect Google Drive</strong>
+        <div id="drivePairedLabel" class="meta">Paired Account: Not Connected</div>
+        <div id="driveStatusLabel" class="meta">Backup File: cashman-backup.json</div>
+        <div class="row">
+          <button class="primary" onclick="connectDrive()">Select Google Account & Pair</button>
+          <button onclick="backupDrive()">Backup Now</button>
+          <button onclick="restoreDrive()">Restore & Merge</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-save" class="hidden">
+      <div class="card">
+        <strong>Save Data</strong>
+        <div id="saveMetaLabel" class="meta">Local storage active.</div>
+        <div class="row">
+          <button class="primary" onclick="saveNow()">Save Local Now</button>
+          <button onclick="downloadBackup()">Download Backup File</button>
+          <button onclick="document.getElementById('restoreInput').click()">Restore Backup File</button>
+          <input id="restoreInput" type="file" accept=".json" class="hidden" onchange="restoreFile(event)" />
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-archive" class="hidden">
+      <div class="card">
+        <strong>Old Site Record</strong>
+        <div id="archiveChips" class="chips"></div>
+        <div id="archiveEntries" style="margin-top:10px;"></div>
+      </div>
+    </section>
+
+    <section id="tab-pro" class="hidden">
+      <div class="card">
+        <strong>Go Pro</strong>
+        <div id="proStatus" class="meta">Testing Unlock Active</div>
+        <div class="row">
+          <button class="primary" onclick="startTrial()">Start 7-Day Free Trial</button>
+          <button onclick="setFreeMode()">Free Mode (Ads)</button>
+        </div>
+        <div class="plans">
+          <div class="plan"><strong>Monthly</strong><div style="font-size:20px;font-weight:800;">₹30</div><button class="primary" style="margin-top:8px;width:100%;" onclick="activatePlan('Monthly',30,30)">Select</button></div>
+          <div class="plan"><strong>Quarterly</strong><div style="font-size:20px;font-weight:800;">₹75</div><button class="primary" style="margin-top:8px;width:100%;" onclick="activatePlan('Quarterly',90,75)">Select</button></div>
+          <div class="plan"><strong>Half-Yearly</strong><div style="font-size:20px;font-weight:800;">₹60</div><button class="primary" style="margin-top:8px;width:100%;" onclick="activatePlan('Half-Yearly',180,60)">Select</button></div>
+          <div class="plan"><strong>Yearly</strong><div style="font-size:20px;font-weight:800;">₹99</div><button class="primary" style="margin-top:8px;width:100%;" onclick="activatePlan('Yearly',365,99)">Select</button></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-settings" class="hidden">
+      <div class="card">
+        <strong>Appearance & Home Screen Settings</strong>
+        <div class="chips" style="margin-top:8px;">
+          <button class="chip" onclick="applyPreset('slate')">Slate Dark</button>
+          <button class="chip" onclick="applyPreset('light')">Clean Light</button>
+          <button class="chip" onclick="applyPreset('forest')">Forest Ledger</button>
+        </div>
+        <div class="form-grid" style="margin-top:10px;">
+          <label class="meta">Theme Color
+            <input type="color" id="setThemeBg" onchange="updateStyle('bg',this.value)" style="width:100%;height:42px;margin-top:4px;" />
+          </label>
+          <label class="meta">Font Color
+            <input type="color" id="setFontColor" onchange="updateStyle('text',this.value)" style="width:100%;height:42px;margin-top:4px;" />
+          </label>
+          <label class="meta">Badge Color
+            <input type="color" id="setBadgeColor" onchange="updateStyle('badge',this.value)" style="width:100%;height:42px;margin-top:4px;" />
+          </label>
+          <label class="meta">Font Style
+            <select id="setFontStyle" onchange="updateStyle('font',this.value)" style="width:100%;margin-top:4px;">
+              <option value="system-ui, -apple-system, sans-serif">Clean Sans</option>
+              <option value="'Trebuchet MS', sans-serif">Rounded / Soft</option>
+              <option value="ui-monospace, SFMono-Regular, Menlo, monospace">Ledger Mono</option>
+            </select>
+          </label>
+        </div>
+
+        <div style="margin-top:12px;">
+          <div class="switch-row">
+            <span>Show Balance Cards on Home</span>
+            <input type="checkbox" id="optShowKpi" onchange="updateHomeOpt('showKpi',this.checked)" />
+          </div>
+          <div class="switch-row">
+            <span>Show Smart Auto-Suggest Chips</span>
+            <input type="checkbox" id="optShowSuggest" onchange="updateHomeOpt('showSuggest',this.checked)" />
+          </div>
+          <div class="switch-row">
+            <span>Show Person-Wise Issued Record</span>
+            <input type="checkbox" id="optShowPeople" onchange="updateHomeOpt('showPeople',this.checked)" />
+          </div>
+        </div>
+        <div class="row">
+          <button onclick="resetSettings()">Reset Default Look</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="home-bar">
+    <button id="bar-home" class="active" onclick="goTab('home')">Home</button>
+    <button id="bar-drive" onclick="goTab('drive')">Connect Drive</button>
+    <button id="bar-save" onclick="goTab('save')">Save Data</button>
+    <button id="bar-pro" onclick="goTab('pro')">Go Pro</button>
+  </nav>
+
+  <div id="newSiteModal" class="modal-backdrop" onclick="if(event.target===this)closeNewSiteModal()">
+    <div class="modal">
+      <strong>Create & Lock New Site</strong>
+      <div class="form-grid" style="margin-top:10px;">
+        <input id="newSiteName" placeholder="Site name (e.g. Mumbai)" />
+        <input id="newSitePool" type="number" placeholder="Opening Site Pool (₹)" />
+        <input id="newSiteAdd" type="number" placeholder="Opening My Add Amt (₹)" />
+      </div>
+      <div class="row">
+        <button class="primary" onclick="createSite()">Create</button>
+        <button onclick="closeNewSiteModal()">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="editModal" class="modal-backdrop" onclick="if(event.target===this)closeEditModal()">
+    <div class="modal">
+      <strong>Edit Entry (Date & Time Locked)</strong>
+      <div id="editMeta" class="meta"></div>
+      <div class="form-grid" style="margin-top:8px;">
+        <select id="editBucket"><option value="site">Site Pool</option><option value="personal">My Add Amt</option></select>
+        <select id="editType"><option value="OUT">OUT</option><option value="IN">IN</option></select>
+        <select id="editCategory"><option>Food</option><option>Hotel</option><option>Fuel</option><option>Crew</option><option>Material</option><option>Advance</option><option>Other</option></select>
+        <input id="editAmount" type="number" />
+        <input id="editPerson" placeholder="Person" />
+        <input id="editNote" placeholder="Note" />
+      </div>
+      <div class="row">
+        <button class="primary" onclick="saveEdit()">Save Fix</button>
+        <button onclick="closeEditModal()">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+window.addEventListener("error", (ev) => {
+  const el = document.getElementById("bootError");
+  if (el) { el.textContent = "Error: " + (ev.message || "Script failed"); el.classList.remove("hidden"); }
+});
+
+const STORAGE_KEY = "site_cash_ledger_v2";
+const TESTING_UNLOCK_ALL = true;
+const GOOGLE_CLIENT_ID = "942913978968-3475m9l29j2hd926uhfbpcnpboh8af8a.apps.googleusercontent.com";
+const DRIVE_SCOPES = "https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/userinfo.email";
+const DRIVE_FILE_NAME = "cashman-backup.json";
+
+function defaultStyle() {
+  return {
+    bg: "#0b1120", surface: "#131c31", surface2: "#0f172a", border: "#26344d",
+    text: "#f8fafc", muted: "#94a3b8", accent: "#22c55e", badge: "#38bdf8",
+    font: "system-ui, -apple-system, sans-serif"
+  };
+}
+function defaultHomeOpts() { return { showKpi: true, showSuggest: true, showPeople: true }; }
+function defaultState() {
+  return {
+    sites: [{ name: "Ambala", status: "active" }],
+    activeSite: "Ambala",
+    entries: [],
+    pro: { tier: "free", plan: null, expiresAt: null, trialUsed: false },
+    style: defaultStyle(),
+    homeOpts: defaultHomeOpts(),
+    meta: { lastLocalSave: null, lastDriveBackup: null, driveEmail: null, driveFileId: null, dirty: false }
+  };
+}
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return defaultState();
+    const p = JSON.parse(raw);
+    return {
+      sites: Array.isArray(p.sites) && p.sites.length ? p.sites : [{ name: "Ambala", status: "active" }],
+      activeSite: p.activeSite || "Ambala",
+      entries: Array.isArray(p.entries) ? p.entries : [],
+      pro: Object.assign({ tier: "free", plan: null, expiresAt: null, trialUsed: false }, p.pro || {}),
+      style: Object.assign(defaultStyle(), p.style || {}),
+      homeOpts: Object.assign(defaultHomeOpts(), p.homeOpts || {}),
+      meta: Object.assign({ lastLocalSave: null, lastDriveBackup: null, driveEmail: null, driveFileId: null, dirty: false }, p.meta || {})
+    };
+  } catch { return defaultState(); }
+}
+
+let state = loadState();
+let activeTab = "home";
+let editingId = null;
+let driveToken = null;
+let personFilter = "";
+
+function saveLocal(dirty = true) {
+  state.meta.lastLocalSave = new Date().toISOString();
+  if (dirty) state.meta.dirty = true;
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+  renderBadges();
+}
+function saveNow() { saveLocal(true); alert("Local data saved."); }
+function applyStyle() {
+  const r = document.documentElement.style;
+  const s = Object.assign(defaultStyle(), state.style || {});
+  r.setProperty("--bg", s.bg);
+  r.setProperty("--surface", s.surface);
+  r.setProperty("--surface-2", s.surface2);
+  r.setProperty("--border", s.border);
+  r.setProperty("--text", s.text);
+  r.setProperty("--muted", s.muted);
+  r.setProperty("--accent", s.accent);
+  r.setProperty("--badge", s.badge);
+  r.setProperty("--font", s.font);
+}
+function applyPreset(name) {
+  if (name === "light") {
+    state.style = { bg: "#f1f5f9", surface: "#ffffff", surface2: "#f8fafc", border: "#cbd5e1", text: "#0f172a", muted: "#475569", accent: "#16a34a", badge: "#0284c7", font: state.style.font };
+  } else if (name === "forest") {
+    state.style = { bg: "#071a14", surface: "#0e2920", surface2: "#091f18", border: "#1f4d3d", text: "#ecfdf5", muted: "#86efac", accent: "#34d399", badge: "#2dd4bf", font: state.style.font };
+  } else {
+    state.style = Object.assign(defaultStyle(), { font: state.style.font });
+  }
+  applyStyle(); saveLocal(false); render();
+}
+function updateStyle(key, val) { state.style[key] = val; applyStyle(); saveLocal(false); }
+function updateHomeOpt(key, val) { state.homeOpts[key] = val; saveLocal(false); render(); }
+function resetSettings() { state.style = defaultStyle(); state.homeOpts = defaultHomeOpts(); applyStyle(); saveLocal(false); render(); }
+
+function toggleDrawer(open) { document.getElementById("drawerBackdrop").classList.toggle("open", open); }
+function goTab(tab) {
+  if (tab === "archive" && !requirePro("Old Site Record")) return;
+  activeTab = tab;
+  toggleDrawer(false);
+  for (const t of ["home", "drive", "save", "archive", "pro", "settings"]) {
+    document.getElementById("tab-" + t).classList.toggle("hidden", t !== tab);
+    document.getElementById("bar-" + t)?.classList.toggle("active", t === tab);
+  }
+  render();
+}
+function openNewSiteModal() { document.getElementById("newSiteModal").classList.add("open"); }
+function closeNewSiteModal() { document.getElementById("newSiteModal").classList.remove("open"); }
+
+function createSite() {
+  const name = (document.getElementById("newSiteName").value || "").trim();
+  if (!name) return alert("Site name daalein.");
+  const ex = state.sites.find(s => s.name.toLowerCase() === name.toLowerCase());
+  const finalName = ex ? ex.name : name;
+  if (!ex) state.sites.push({ name: finalName, status: "active" });
+  else ex.status = "active";
+  const pool = Number(document.getElementById("newSitePool").value || 0);
+  const add = Number(document.getElementById("newSiteAdd").value || 0);
+  const now = new Date();
+  if (pool > 0) state.entries.unshift(mkEntry(finalName, "site", "IN", "Advance", pool, "Opening", "Site Pool", now));
+  if (add > 0) state.entries.unshift(mkEntry(finalName, "personal", "IN", "Advance", add, "Self", "My Add Amt", now));
+  state.activeSite = finalName;
+  personFilter = "";
+  document.getElementById("newSiteName").value = "";
+  document.getElementById("newSitePool").value = "";
+  document.getElementById("newSiteAdd").value = "";
+  closeNewSiteModal();
+  saveLocal(true); render();
+}
+function switchSite(name) { state.activeSite = name; personFilter = ""; saveLocal(false); render(); }
+function mkEntry(site, bucket, type, category, amount, person, note, now = new Date()) {
+  return {
+    id: "e_" + Date.now() + "_" + Math.random().toString(36).slice(2,6),
+    site, bucket, type, category, amount: Number(amount),
+    person: person.trim(), note: note.trim(),
+    date: now.toISOString().slice(0,10), time: now.toTimeString().slice(0,5),
+    editCount: 0, editedAt: null, editedBy: null
+  };
+}
+function addEntry() {
+  const amount = Number(document.getElementById("entryAmount").value);
+  if (!amount || amount <= 0) return alert("Valid amount daalein.");
+  state.entries.unshift(mkEntry(
+    state.activeSite,
+    document.getElementById("entryBucket").value,
+    document.getElementById("entryType").value,
+    document.getElementById("entryCategory").value,
+    amount,
+    document.getElementById("entryPerson").value,
+    document.getElementById("entryNote").value
+  ));
+  document.getElementById("entryAmount").value = "";
+  document.getElementById("entryNote").value = "";
+  saveLocal(true); render();
+}
+function archiveCurrentSite() {
+  if (!requirePro("Archive Site")) return;
+  const s = state.sites.find(x => x.name === state.activeSite);
+  if (s) s.status = "archived";
+  const next = state.sites.find(x => x.status === "active");
+  state.activeSite = next ? next.name : "";
+  personFilter = "";
+  saveLocal(true); render();
+}
+function openEdit(id) {
+  const e = state.entries.find(x => x.id === id);
+  if (!e) return;
+  editingId = id;
+  document.getElementById("editMeta").textContent = `Original: ${e.date} ${e.time} • Site: ${e.site}`;
+  document.getElementById("editBucket").value = e.bucket;
+  document.getElementById("editType").value = e.type;
+  document.getElementById("editCategory").value = e.category;
+  document.getElementById("editAmount").value = e.amount;
+  document.getElementById("editPerson").value = e.person || "";
+  document.getElementById("editNote").value = e.note || "";
+  document.getElementById("editModal").classList.add("open");
+}
+function closeEditModal() { editingId = null; document.getElementById("editModal").classList.remove("open"); }
+function saveEdit() {
+  const e = state.entries.find(x => x.id === editingId);
+  if (!e) return;
+  const amt = Number(document.getElementById("editAmount").value);
+  if (!amt || amt <= 0) return alert("Valid amount daalein.");
+  e.bucket = document.getElementById("editBucket").value;
+  e.type = document.getElementById("editType").value;
+  e.category = document.getElementById("editCategory").value;
+  e.amount = amt;
+  e.person = document.getElementById("editPerson").value.trim();
+  e.note = document.getElementById("editNote").value.trim();
+  e.editCount = (e.editCount || 0) + 1;
+  e.editedAt = new Date().toISOString();
+  e.editedBy = state.meta.driveEmail || "Local User";
+  saveLocal(true); closeEditModal(); render();
+}
+function togglePersonFilter(name) { personFilter = personFilter.toLowerCase() === name.toLowerCase() ? "" : name; render(); }
+function clearPersonFilter() { personFilter = ""; render(); }
+
+function isPro() {
+  if (TESTING_UNLOCK_ALL) return true;
+  return state.pro.tier !== "free" && state.pro.expiresAt && Date.now() < new Date(state.pro.expiresAt).getTime();
+}
+function requirePro(name) {
+  if (TESTING_UNLOCK_ALL || isPro()) return true;
+  alert(`${name} Pro feature hai.`);
+  goTab("pro");
+  return false;
+}
+function startTrial() {
+  if (state.pro.trialUsed) return alert("Trial already used.");
+  state.pro = { tier: "trial", plan: "7-Day Trial", expiresAt: new Date(Date.now() + 7*86400000).toISOString(), trialUsed: true };
+  saveLocal(false); render();
+}
+function activatePlan(name, days, price) {
+  state.pro = { tier: "pro", plan: `${name} ₹${price}`, expiresAt: new Date(Date.now() + days*86400000).toISOString(), trialUsed: state.pro.trialUsed };
+  saveLocal(false); render();
+}
+function setFreeMode() { state.pro = { tier: "free", plan: null, expiresAt: null, trialUsed: state.pro.trialUsed }; saveLocal(false); render(); }
+
+function mergeIncomingState(inc) {
+  const map = new Map(state.entries.map(e => [e.id, e]));
+  for (const e of (inc.entries || [])) {
+    if (!e?.id) continue;
+    const prev = map.get(e.id);
+    if (!prev || (e.editCount || 0) >= (prev.editCount || 0)) map.set(e.id, e);
+  }
+  state.entries = [...map.values()];
+  const sm = new Map(state.sites.map(s => [s.name.toLowerCase(), s]));
+  for (const s of (inc.sites || [])) {
+    if (s?.name && !sm.has(s.name.toLowerCase())) state.sites.push(s);
+  }
+}
+function downloadBackup() {
+  const b = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+  const u = URL.createObjectURL(b); const a = document.createElement("a");
+  a.href = u; a.download = `cashman-backup-${new Date().toISOString().slice(0,10)}.json`; a.click(); URL.revokeObjectURL(u);
+}
+function restoreFile(ev) {
+  const f = ev.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try { mergeIncomingState(JSON.parse(r.result)); saveLocal(true); render(); alert("Backup restored & merged."); }
+    catch { alert("Invalid backup file."); }
+  };
+  r.readAsText(f);
+}
+function shareWhatsApp() {
+  const entries = state.entries.filter(e => e.site === state.activeSite);
+  const sum = calc(entries);
+  const txt = `*Cashman — ${state.activeSite}*\nSite Pool: ₹${sum.pool.toLocaleString("en-IN")}\nMy Add Amt: ₹${sum.add.toLocaleString("en-IN")}\nCash in Hand: ₹${sum.total.toLocaleString("en-IN")}`;
+  window.open("https://wa.me/?text=" + encodeURIComponent(txt), "_blank");
+}
+function exportCSV() {
+  if (!requirePro("CSV Export")) return;
+  const rows = [["Date","Time","Site","Bucket","Type","Category","Amount","Person","Note","Edits"], ...state.entries.map(e => [e.date,e.time,e.site,e.bucket,e.type,e.category,e.amount,e.person||"",`"${(e.note||"").replace(/"/g,'""')}"`,e.editCount||0].join(","))];
+  const b = new Blob([rows.join("\n")], { type: "text/csv" });
+  const u = URL.createObjectURL(b); const a = document.createElement("a"); a.href = u; a.download = "cashman.csv"; a.click(); URL.revokeObjectURL(u);
+}
+
+function connectDrive() {
+  if (!requirePro("Google Drive Sync")) return;
+  if (!GOOGLE_CLIENT_ID || !window.google?.accounts?.oauth2) return alert("Google OAuth client load nahi hua.");
+  google.accounts.oauth2.initTokenClient({
+    client_id: GOOGLE_CLIENT_ID, scope: DRIVE_SCOPES, prompt: "select_account",
+    callback: async (r) => {
+      if (!r.access_token) return alert("Google sign-in cancel ya block hua.");
+      driveToken = r.access_token;
+      try {
+        const info = await (await fetch("https://www.googleapis.com/oauth2/v3/userinfo", { headers: { Authorization: `Bearer ${driveToken}` } })).json();
+        state.meta.driveEmail = info.email || "Connected";
+      } catch { state.meta.driveEmail = "Connected"; }
+      saveLocal(false); render(); alert(`Paired: ${state.meta.driveEmail}`);
+    }
+  }).requestAccessToken();
+}
+async function findDriveFileId() {
+  if (state.meta.driveFileId) return state.meta.driveFileId;
+  const q = encodeURIComponent(`name='${DRIVE_FILE_NAME}' and trashed=false`);
+  const res = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name)`, { headers: { Authorization: `Bearer ${driveToken}` } });
+  const data = await res.json();
+  const id = data.files?.[0]?.id || null;
+  state.meta.driveFileId = id;
+  return id;
+}
+async function backupDrive() {
+  if (!requirePro("Drive Backup")) return;
+  if (!driveToken) { alert("Pehle Select Google Account & Pair karein."); return connectDrive(); }
+  try {
+    const fileId = await findDriveFileId();
+    const payload = JSON.stringify(state);
+    const boundary = "cashman_boundary_21";
+    const meta = JSON.stringify({ name: DRIVE_FILE_NAME, mimeType: "application/json" });
+    const body = `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${meta}\r\n--${boundary}\r\nContent-Type: application/json\r\n\r\n${payload}\r\n--${boundary}--`;
+    const url = fileId ? `https://www.googleapis.com/upload/drive/v3/files/${fileId}?uploadType=multipart` : `https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart`;
+    const res = await fetch(url, { method: fileId ? "PATCH" : "POST", headers: { Authorization: `Bearer ${driveToken}`, "Content-Type": `multipart/related; boundary=${boundary}` }, body });
+    if (!res.ok) throw new Error("Drive upload failed");
+    const saved = await res.json();
+    state.meta.driveFileId = saved.id || fileId;
+    state.meta.lastDriveBackup = new Date().toISOString();
+    state.meta.dirty = false;
+    saveLocal(false); render(); alert("Google Drive backup complete.");
+  } catch { alert("Drive backup fail hua. Local backup download kar rahe hain."); downloadBackup(); }
+}
+async function restoreDrive() {
+  if (!requirePro("Drive Restore")) return;
+  if (!driveToken) { alert("Pehle Select Google Account & Pair karein."); return connectDrive(); }
+  try {
+    const fileId = await findDriveFileId();
+    if (!fileId) return alert("Drive mein cashman-backup.json nahi mila.");
+    const res = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`, { headers: { Authorization: `Bearer ${driveToken}` } });
+    if (!res.ok) throw new Error("Drive download failed");
+    mergeIncomingState(await res.json());
+    state.meta.dirty = false;
+    saveLocal(false); render(); alert("Drive data restored & merged.");
+  } catch { alert("Drive restore fail hua."); }
+}
+
+function calc(entries) {
+  let pool = 0, add = 0;
+  for (const e of entries) {
+    const a = Number(e.amount || 0);
+    if (e.bucket === "personal") add += e.type === "IN" ? a : -a;
+    else pool += e.type === "IN" ? a : -a;
+  }
+  return { pool, add, total: pool + add };
+}
+function renderSuggestions() {
+  if (!state.homeOpts.showSuggest) { document.getElementById("personSuggestions").innerHTML = ""; return; }
+  const cat = document.getElementById("entryCategory").value;
+  const typed = (document.getElementById("entryPerson").value || "").trim().toLowerCase();
+  const scores = new Map();
+  for (const e of state.entries) {
+    if (!e.person) continue;
+    const k = e.person.toLowerCase();
+    const cur = scores.get(k) || { name: e.person, s: 0 };
+    cur.s += (e.category === cat ? 3 : 1);
+    scores.set(k, cur);
+  }
+  const list = [...scores.values()].filter(x => !typed || x.name.toLowerCase().includes(typed)).sort((a,b) => b.s - a.s).slice(0, 5);
+  document.getElementById("personList").innerHTML = [...scores.values()].map(x => `<option value="${x.name}"></option>`).join("");
+  document.getElementById("personSuggestions").innerHTML = list.map(x => `<button type="button" class="chip" onclick="document.getElementById('entryPerson').value='${x.name.replace(/'/g,"\\'")}';">${x.name}</button>`).join("");
+}
+function renderBadges() {
+  document.getElementById("headerPlanBadge").textContent = TESTING_UNLOCK_ALL ? "Test Unlock" : (isPro() ? (state.pro.plan || "Pro") : "Free");
+  const sb = document.getElementById("headerSyncBadge");
+  sb.textContent = state.meta.dirty ? "Unsaved" : "Saved";
+  sb.className = state.meta.dirty ? "badge warn" : "badge";
+}
+function render() {
+  try {
+    applyStyle();
+    renderBadges();
+    const activeSites = state.sites.filter(s => s.status === "active");
+    if (!state.activeSite && activeSites[0]) state.activeSite = activeSites[0].name;
+    const siteName = state.activeSite || "No Site";
+    document.getElementById("headerSiteTitle").textContent = `Home • ${siteName}`;
+    document.getElementById("formSiteLabel").textContent = siteName;
+    document.getElementById("siteSwitcher").innerHTML = activeSites.map(s => `<option ${s.name===state.activeSite?"selected":""}>${s.name}</option>`).join("");
+
+    const siteEntries = state.entries.filter(e => e.site === state.activeSite);
+    const entries = personFilter ? siteEntries.filter(e => (e.person || "").toLowerCase() === personFilter.toLowerCase()) : siteEntries;
+    const sum = calc(siteEntries);
+    document.getElementById("kpiPool").textContent = "₹" + sum.pool.toLocaleString("en-IN");
+    document.getElementById("kpiAdd").textContent = "₹" + sum.add.toLocaleString("en-IN");
+    document.getElementById("kpiTotal").textContent = "₹" + sum.total.toLocaleString("en-IN");
+    document.getElementById("kpiSection").classList.toggle("hidden", !state.homeOpts.showKpi);
+
+    const alertEl = document.getElementById("lowAlert");
+    if (state.activeSite && sum.pool <= 1000) { alertEl.textContent = `Low Site Pool: ₹${sum.pool.toLocaleString("en-IN")}`; alertEl.classList.remove("hidden"); }
+    else alertEl.classList.add("hidden");
+
+    const fBadge = document.getElementById("personFilterBadge");
+    const cBtn = document.getElementById("clearFilterBtn");
+    if (personFilter) { fBadge.textContent = `Filter: ${personFilter}`; fBadge.classList.remove("hidden"); cBtn.classList.remove("hidden"); }
+    else { fBadge.classList.add("hidden"); cBtn.classList.add("hidden"); }
+
+    renderSuggestions();
+    document.getElementById("entryCount").textContent = entries.length;
+    document.getElementById("entriesList").innerHTML = entries.length ? entries.map(e => `
+      <div class="entry">
+        <div>
+          <strong>${e.category}</strong> • <span class="${e.type==="IN"?"in":"out"}">${e.type} ₹${Number(e.amount).toLocaleString("en-IN")}</span>
+          <div class="meta">${e.date} ${e.time} • ${e.person||"-"}${e.editCount?` • Edited (${e.editCount}x)`:""}</div>
+          ${e.note?`<div class="meta">${e.note}</div>`:""}
+        </div>
+        <button onclick="openEdit('${e.id}')">Edit</button>
+      </div>
+    `).join("") : `<div class="meta">Is site mein koi entry nahi hai.</div>`;
+
+    const pMap = new Map();
+    for (const e of siteEntries) {
+      if (!e.person) continue;
+      const k = e.person.toLowerCase();
+      const cur = pMap.get(k) || { name: e.person, out: 0 };
+      if (e.type === "OUT") cur.out += Number(e.amount || 0);
+      pMap.set(k, cur);
+    }
+    const people = [...pMap.values()].sort((a,b) => b.out - a.out);
+    document.getElementById("peopleSection").classList.toggle("hidden", !state.homeOpts.showPeople);
+    document.getElementById("peopleList").innerHTML = people.length ? people.map(p => {
+      const active = personFilter.toLowerCase() === p.name.toLowerCase();
+      return `<div class="entry" style="cursor:pointer;${active?"border-color:var(--accent);":""}" onclick="togglePersonFilter('${p.name.replace(/'/g,"\\'")}')"><strong>${p.name}</strong><span class="out">₹${p.out.toLocaleString("en-IN")}</span></div>`;
+    }).join("") : `<div class="meta">No person record yet.</div>`;
+
+    document.getElementById("drivePairedLabel").textContent = `Paired Account: ${state.meta.driveEmail || "Not Connected"}`;
+    document.getElementById("driveStatusLabel").textContent = `Last Drive Backup: ${state.meta.lastDriveBackup ? new Date(state.meta.lastDriveBackup).toLocaleString() : "Never"}`;
+    document.getElementById("saveMetaLabel").textContent = `Last Save: ${state.meta.lastLocalSave ? new Date(state.meta.lastLocalSave).toLocaleString() : "Never"}`;
+    document.getElementById("proStatus").textContent = TESTING_UNLOCK_ALL ? "Testing Mode: All Pro Features Unlocked" : (isPro() ? `Active: ${state.pro.plan}` : "Free Mode (Ads Active)");
+
+    const arch = state.sites.filter(s => s.status === "archived");
+    document.getElementById("archiveChips").innerHTML = arch.length ? arch.map(s => `<button class="chip" onclick="renderArchiveSite('${s.name}')">${s.name}</button>`).join("") : `<span class="meta">No archived sites.</span>`;
+
+    document.getElementById("setThemeBg").value = state.style.bg;
+    document.getElementById("setFontColor").value = state.style.text;
+    document.getElementById("setBadgeColor").value = state.style.badge;
+    document.getElementById("setFontStyle").value = state.style.font;
+    document.getElementById("optShowKpi").checked = state.homeOpts.showKpi;
+    document.getElementById("optShowSuggest").checked = state.homeOpts.showSuggest;
+    document.getElementById("optShowPeople").checked = state.homeOpts.showPeople;
+  } catch (err) {
+    const el = document.getElementById("bootError");
+    if (el) { el.textContent = "Render error: " + err.message; el.classList.remove("hidden"); }
+  }
+}
+function renderArchiveSite(name) {
+  const list = state.entries.filter(e => e.site === name);
+  document.getElementById("archiveEntries").innerHTML = list.map(e => `<div class="entry"><div><strong>${e.category}</strong> • ₹${e.amount}<div class="meta">${e.date} ${e.time} • ${e.person||"-"}</div></div></div>`).join("");
+}
+render();
+</script>
+</body>
+</html>
