@@ -114,7 +114,7 @@
     .modal-backdrop.open { display: flex; align-items: center; justify-content: center; padding: 14px; }
     .modal { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px; width: 100%; max-width: 480px; }
     .hidden { display: none !important; }
-    .switch-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+    .switch-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
   </style>
 </head>
 <body>
@@ -296,6 +296,14 @@
 
         <div style="margin-top:12px;">
           <div class="switch-row">
+            <span>Date Format</span>
+            <select id="optDateFormat" onchange="updateHomeOpt('dateFormat',this.value)" style="padding:6px 10px;">
+              <option value="DD-MM-YYYY">DD-MM-YYYY</option>
+              <option value="DD/MM/YYYY">DD/MM/YYYY</option>
+              <option value="YYYY-MM-DD">YYYY-MM-DD</option>
+            </select>
+          </div>
+          <div class="switch-row">
             <span>Show Balance Cards on Home</span>
             <input type="checkbox" id="optShowKpi" onchange="updateHomeOpt('showKpi',this.checked)" />
           </div>
@@ -375,7 +383,9 @@ function defaultStyle() {
     font: "system-ui, -apple-system, sans-serif"
   };
 }
-function defaultHomeOpts() { return { showKpi: true, showSuggest: true, showPeople: true }; }
+function defaultHomeOpts() {
+  return { showKpi: true, showSuggest: true, showPeople: true, dateFormat: "DD-MM-YYYY" };
+}
 function defaultState() {
   return {
     sites: [{ name: "Ambala", status: "active" }],
@@ -409,6 +419,18 @@ let activeTab = "home";
 let editingId = null;
 let driveToken = null;
 let personFilter = "";
+let lastArchivedSite = "";
+
+function formatDate(isoDate) {
+  if (!isoDate) return "";
+  const parts = String(isoDate).split("-");
+  if (parts.length !== 3) return isoDate;
+  const [yyyy, mm, dd] = parts;
+  const fmt = state.homeOpts?.dateFormat || "DD-MM-YYYY";
+  if (fmt === "DD/MM/YYYY") return `${dd}/${mm}/${yyyy}`;
+  if (fmt === "YYYY-MM-DD") return `${yyyy}-${mm}-${dd}`;
+  return `${dd}-${mm}-${yyyy}`;
+}
 
 function saveLocal(dirty = true) {
   state.meta.lastLocalSave = new Date().toISOString();
@@ -507,7 +529,7 @@ function addEntry() {
 function archiveCurrentSite() {
   if (!requirePro("Archive Site")) return;
   const s = state.sites.find(x => x.name === state.activeSite);
-  if (s) s.status = "archived";
+  if (s) { s.status = "archived"; lastArchivedSite = s.name; }
   const next = state.sites.find(x => x.status === "active");
   state.activeSite = next ? next.name : "";
   personFilter = "";
@@ -517,7 +539,7 @@ function openEdit(id) {
   const e = state.entries.find(x => x.id === id);
   if (!e) return;
   editingId = id;
-  document.getElementById("editMeta").textContent = `Original: ${e.date} ${e.time} • Site: ${e.site}`;
+  document.getElementById("editMeta").textContent = `Original: ${formatDate(e.date)} ${e.time} • Site: ${e.site}`;
   document.getElementById("editBucket").value = e.bucket;
   document.getElementById("editType").value = e.type;
   document.getElementById("editCategory").value = e.category;
@@ -595,16 +617,25 @@ function restoreFile(ev) {
   r.readAsText(f);
 }
 function shareWhatsApp() {
-  const entries = state.entries.filter(e => e.site === state.activeSite);
+  const targetSite = activeTab === "archive" && lastArchivedSite ? lastArchivedSite : state.activeSite;
+  const entries = state.entries.filter(e => e.site === targetSite);
   const sum = calc(entries);
-  const txt = `*Cashman — ${state.activeSite}*\nSite Pool: ₹${sum.pool.toLocaleString("en-IN")}\nMy Add Amt: ₹${sum.add.toLocaleString("en-IN")}\nCash in Hand: ₹${sum.total.toLocaleString("en-IN")}`;
+  const lastDate = entries[0]?.date ? `\nAs of: ${formatDate(entries[0].date)}` : "";
+  const txt = `*Cashman — ${targetSite}*${lastDate}\nSite Pool: ₹${sum.pool.toLocaleString("en-IN")}\nMy Add Amt: ₹${sum.add.toLocaleString("en-IN")}\nCash in Hand: ₹${sum.total.toLocaleString("en-IN")}`;
   window.open("https://wa.me/?text=" + encodeURIComponent(txt), "_blank");
 }
 function exportCSV() {
   if (!requirePro("CSV Export")) return;
-  const rows = [["Date","Time","Site","Bucket","Type","Category","Amount","Person","Note","Edits"], ...state.entries.map(e => [e.date,e.time,e.site,e.bucket,e.type,e.category,e.amount,e.person||"",`"${(e.note||"").replace(/"/g,'""')}"`,e.editCount||0].join(","))];
+  const rows = [
+    ["Date","Time","Site","Bucket","Type","Category","Amount","Person","Note","Edits"],
+    ...state.entries.map(e => [
+      formatDate(e.date), e.time, e.site, e.bucket, e.type, e.category,
+      e.amount, e.person || "", `"${(e.note || "").replace(/"/g,'""')}"`, e.editCount || 0
+    ].join(","))
+  ];
   const b = new Blob([rows.join("\n")], { type: "text/csv" });
-  const u = URL.createObjectURL(b); const a = document.createElement("a"); a.href = u; a.download = "cashman.csv"; a.click(); URL.revokeObjectURL(u);
+  const u = URL.createObjectURL(b); const a = document.createElement("a");
+  a.href = u; a.download = "cashman.csv"; a.click(); URL.revokeObjectURL(u);
 }
 
 function connectDrive() {
@@ -730,7 +761,7 @@ function render() {
       <div class="entry">
         <div>
           <strong>${e.category}</strong> • <span class="${e.type==="IN"?"in":"out"}">${e.type} ₹${Number(e.amount).toLocaleString("en-IN")}</span>
-          <div class="meta">${e.date} ${e.time} • ${e.person||"-"}${e.editCount?` • Edited (${e.editCount}x)`:""}</div>
+          <div class="meta">${formatDate(e.date)} ${e.time} • ${e.person||"-"}${e.editCount?` • Edited (${e.editCount}x)`:""}</div>
           ${e.note?`<div class="meta">${e.note}</div>`:""}
         </div>
         <button onclick="openEdit('${e.id}')">Edit</button>
@@ -764,6 +795,7 @@ function render() {
     document.getElementById("setFontColor").value = state.style.text;
     document.getElementById("setBadgeColor").value = state.style.badge;
     document.getElementById("setFontStyle").value = state.style.font;
+    document.getElementById("optDateFormat").value = state.homeOpts.dateFormat || "DD-MM-YYYY";
     document.getElementById("optShowKpi").checked = state.homeOpts.showKpi;
     document.getElementById("optShowSuggest").checked = state.homeOpts.showSuggest;
     document.getElementById("optShowPeople").checked = state.homeOpts.showPeople;
@@ -773,8 +805,9 @@ function render() {
   }
 }
 function renderArchiveSite(name) {
+  lastArchivedSite = name;
   const list = state.entries.filter(e => e.site === name);
-  document.getElementById("archiveEntries").innerHTML = list.map(e => `<div class="entry"><div><strong>${e.category}</strong> • ₹${e.amount}<div class="meta">${e.date} ${e.time} • ${e.person||"-"}</div></div></div>`).join("");
+  document.getElementById("archiveEntries").innerHTML = list.map(e => `<div class="entry"><div><strong>${e.category}</strong> • ₹${e.amount}<div class="meta">${formatDate(e.date)} ${e.time} • ${e.person||"-"}</div></div></div>`).join("");
 }
 render();
 </script>
