@@ -155,8 +155,8 @@ function scheduleAutoSave() {
 
 function selfSave(downloadBackup = false) {
   saveLocal("Saved");
-  if (downloadBackup) exportJSON(true);
 }
+
 
 function resetForm() {
   document.getElementById("editId").value = "";
