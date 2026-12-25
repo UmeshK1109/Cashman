@@ -1,9 +1,26 @@
+
 {
-  "name": "Cashman Site Ledger",
+  "name": "Cashman Site Expense & Cash Ledger",
   "short_name": "Cashman",
+  "description": "Offline-first site expense, fund in/out, actual timestamp, and cash-in-hand ledger.",
   "start_url": "/Cashman/",
   "scope": "/Cashman/",
   "display": "standalone",
+  "orientation": "portrait",
   "background_color": "#0b0f14",
-  "theme_color": "#0b0f14"
+  "theme_color": "#0b0f14",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
 }
