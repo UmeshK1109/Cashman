@@ -1,366 +1,842 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#0b0f14" />
-  <link rel="manifest" href="./manifest.json" />
-  <title>Site Expense & Cash Ledger</title>
+  <title>Cashman v2.0 — Site Cash Ledger</title>
   <style>
-    :root { --bg:#0b0f14; --card:#141b24; --line:#263242; --txt:#f3f6fa; --mut:#9fb0c3; --ok:#22c55e; --bad:#ef4444; --btn:#2563eb; --warn:#f59e0b; }
-    * { box-sizing:border-box; font-family:system-ui,-apple-system,sans-serif; }
-    body { margin:0; background:var(--bg); color:var(--txt); padding:12px; }
-    .wrap { max-width:760px; margin:0 auto; }
-    .top { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
-    .pill { font-size:12px; padding:5px 10px; border-radius:999px; background:var(--card); border:1px solid var(--line); color:var(--mut); }
-    .grid4 { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; margin:10px 0; }
-    @media(min-width:600px){ .grid4 { grid-template-columns:repeat(4,1fr); } }
-    .kpi { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px; }
-    .kpi small { color:var(--mut); display:block; font-size:11px; }
-    .kpi b { font-size:16px; }
-    .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px; margin-bottom:10px; }
-    .row { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px; }
-    .row3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-bottom:8px; }
-    input,select,button { width:100%; padding:10px; border-radius:10px; border:1px solid var(--line); background:#0e141c; color:var(--txt); font-size:14px; }
-    .actions { display:grid; grid-template-columns:1.2fr 1fr 1fr; gap:8px; }
-    button { cursor:pointer; font-weight:600; border:none; }
-    .primary { background:var(--btn); }
-    .save { background:var(--ok); color:#06130a; }
-    .ghost { background:#1e293b; border:1px solid var(--line); font-size:13px; padding:8px; }
-    .danger { background:#3f151a; color:#fca5a5; border:1px solid #7f1d1d; width:auto; padding:5px 9px; font-size:12px; }
-    .edit { background:#1e293b; color:#93c5fd; border:1px solid #334155; width:auto; padding:5px 9px; font-size:12px; }
-    .item { display:flex; justify-content:space-between; align-items:flex-start; padding:10px 0; border-bottom:1px solid var(--line); gap:8px; }
-    .item:last-child { border-bottom:none; }
-    .in { color:var(--ok); font-weight:700; text-align:right; }
-    .out { color:var(--bad); font-weight:700; text-align:right; }
-    .mut { color:var(--mut); font-size:12px; }
-    .badge { display:inline-block; font-size:11px; padding:2px 6px; border-radius:6px; background:#1e293b; color:#cbd5e1; margin-left:4px; }
-    .people { display:flex; flex-wrap:wrap; gap:6px; }
-    .pchip { background:#0e141c; border:1px solid var(--line); border-radius:10px; padding:6px 10px; font-size:12px; }
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #0b1220;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --info: #38bdf8;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 12px;
+      padding-bottom: 72px;
+    }
+    .app { max-width: 920px; margin: 0 auto; }
+    .topbar {
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px;
+      align-items: center; margin-bottom: 12px;
+    }
+    .badge {
+      font-size: 12px; padding: 4px 10px; border-radius: 999px;
+      background: var(--card); border: 1px solid var(--border);
+    }
+    .badge.dirty { border-color: var(--warn); color: var(--warn); }
+    .badge.clean { border-color: var(--accent); color: var(--accent); }
+    .badge.pro { border-color: #eab308; color: #fde047; }
+    .tabs, .nav-modes {
+      display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px;
+    }
+    button, input, select, textarea {
+      background: var(--card); color: var(--text); border: 1px solid var(--border);
+      border-radius: 10px; padding: 9px 12px; font-size: 14px;
+    }
+    button { cursor: pointer; white-space: nowrap; }
+    button.primary { background: var(--accent); color: #052e16; font-weight: 700; border: none; }
+    button.active { background: var(--info); color: #082f49; font-weight: 700; border: none; }
+    button.warn { border-color: var(--warn); color: var(--warn); }
+    button.gold { background: #eab308; color: #1c1917; font-weight: 700; border: none; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-bottom: 12px; }
+    .plans-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 10px; margin-top: 10px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 12px; margin-bottom: 12px;
+    }
+    .plan-card {
+      background: var(--card-2); border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px;
+    }
+    .plan-price { font-size: 22px; font-weight: 800; color: #fde047; }
+    .kpi-label { font-size: 12px; color: var(--muted); }
+    .kpi-val { font-size: 20px; font-weight: 700; margin-top: 4px; }
+    .alert {
+      background: rgba(245, 158, 11, 0.14); border: 1px solid var(--warn);
+      color: #fde68a; padding: 10px 12px; border-radius: 12px; margin-bottom: 12px; font-size: 13px;
+    }
+    .ad-banner {
+      background: repeating-linear-gradient(45deg, #172033, #172033 10px, #1e293b 10px, #1e293b 20px);
+      border: 1px dashed #64748b; border-radius: 12px; padding: 10px 12px;
+      font-size: 12px; color: #cbd5e1; text-align: center; margin-bottom: 12px;
+    }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+    .row-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .cat-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .pill {
+      background: var(--card-2); border: 1px solid var(--border); border-radius: 999px;
+      padding: 5px 10px; font-size: 12px;
+    }
+    .entry {
+      background: var(--card-2); border: 1px solid var(--border); border-radius: 12px;
+      padding: 10px; margin-bottom: 8px;
+      display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+    .meta { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .amt-in { color: var(--accent); font-weight: 700; }
+    .amt-out { color: #fca5a5; font-weight: 700; }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+      display: none; align-items: center; justify-content: center; padding: 14px; z-index: 50;
+    }
+    .modal {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      padding: 16px; width: 100%; max-width: 520px;
+    }
+    .hidden { display: none !important; }
   </style>
 </head>
 <body>
-<div class="wrap">
-  <div class="top">
-    <h2 style="margin:0;font-size:19px;">Site Expense & Cash Ledger</h2>
+<div class="app">
+  <div class="topbar">
+    <div>
+      <strong>Cashman v2.0</strong>
+      <span id="activeSiteLabel" class="badge">Active: -</span>
+      <span id="planBadge" class="badge">Free Mode</span>
+    </div>
     <div style="display:flex;gap:6px;flex-wrap:wrap;">
-      <span class="pill" id="saveStatus">Ready</span>
-      <span class="pill" id="clockNow">--:--:--</span>
+      <span id="backupStatus" class="badge dirty">Backup Pending</span>
+      <button onclick="connectDrive()">Connect Drive</button>
+      <button onclick="backupToDrive()">Drive Backup</button>
+      <button onclick="restoreFromDrive()">Drive Restore</button>
     </div>
   </div>
 
-  <div class="grid4">
-    <div class="kpi"><small>Fund In</small><b id="kFund" style="color:var(--ok)">₹0</b></div>
-    <div class="kpi"><small>Expenses</small><b id="kExp" style="color:var(--bad)">₹0</b></div>
-    <div class="kpi"><small>Net Balance</small><b id="kBal">₹0</b></div>
-    <div class="kpi"><small>Cash in Hand</small><b id="kCash" style="color:var(--warn)">₹0</b></div>
+  <div class="nav-modes">
+    <button id="modeActiveBtn" class="active" onclick="switchView('active')">Active Sites</button>
+    <button id="modeArchiveBtn" onclick="switchView('archive')">Old Site Record</button>
+    <button id="modeJsonBtn" onclick="switchView('json')">JSON File</button>
+    <button id="modeProBtn" class="gold" onclick="switchView('pro')">Go Pro</button>
+    <input id="jsonFileInput" type="file" accept=".json" class="hidden" onchange="importJSONFile(event)" />
   </div>
 
-  <div class="card">
-    <div class="row">
-      <input id="site" placeholder="Site (e.g. Ambala / ITME)" list="siteList" />
-      <input id="date" type="date" />
+  <div id="adSlot" class="ad-banner">
+    <strong>Free Mode Ad Slot</strong> — Upgrade to <strong>Go Pro</strong> (7-day trial available) to remove ads & unlock Drive Sync, Archive & CSV Export.
+  </div>
+
+  <!-- ACTIVE SITES -->
+  <div id="activeView">
+    <div class="tabs" id="siteTabs"></div>
+    <div class="card">
+      <div class="row-actions" style="margin-top:0;">
+        <button class="primary" onclick="toggleNewSiteBox(true)">+ New Site</button>
+        <button onclick="shareCurrentWhatsApp()">WhatsApp Share</button>
+        <button onclick="exportCurrentCSV()">Export CSV (Pro)</button>
+        <button class="warn" onclick="archiveCurrentSite()">Close / Archive (Pro)</button>
+      </div>
+      <div id="newSiteBox" class="hidden" style="margin-top:10px;">
+        <div class="form-grid">
+          <input id="newSiteName" placeholder="Site name (e.g. Mumbai)" />
+          <input id="newSitePool" type="number" placeholder="Opening Site Pool (₹)" />
+          <input id="newSiteAdd" type="number" placeholder="Opening My Add Amt (₹)" />
+        </div>
+        <div class="row-actions">
+          <button class="primary" onclick="createSite()">Create & Lock</button>
+          <button onclick="toggleNewSiteBox(false)">Cancel</button>
+        </div>
+      </div>
     </div>
-    <div class="row3">
-      <select id="type">
-        <option value="EXPENSE">OUT / Expense (-)</option>
-        <option value="FUND">IN / Fund (+)</option>
+
+    <div id="lowBalanceAlert" class="alert hidden"></div>
+
+    <div class="grid-3">
+      <div class="card"><div class="kpi-label">Site Pool Balance</div><div id="kpiSitePool" class="kpi-val">₹0</div></div>
+      <div class="card"><div class="kpi-label">My Add Amt Balance</div><div id="kpiAddAmt" class="kpi-val">₹0</div></div>
+      <div class="card"><div class="kpi-label">Total Cash in Hand</div><div id="kpiCashInHand" class="kpi-val">₹0</div></div>
+    </div>
+
+    <div class="card">
+      <strong>New Entry (Locked to <span id="formSiteName">-</span>)</strong>
+      <div class="form-grid" style="margin-top:8px;">
+        <select id="entryBucket">
+          <option value="site">Bucket: Site Pool</option>
+          <option value="personal">Bucket: My Add Amt</option>
+        </select>
+        <select id="entryType">
+          <option value="OUT">Type: OUT (Expense)</option>
+          <option value="IN">Type: IN (Fund / Advance)</option>
+        </select>
+        <select id="entryCategory" onchange="renderPersonSuggestions()">
+          <option>Food</option><option>Hotel</option><option>Fuel</option>
+          <option>Crew</option><option>Material</option><option>Advance</option><option>Other</option>
+        </select>
+        <input id="entryAmount" type="number" placeholder="Amount (₹)" />
+        <div>
+          <input id="entryPerson" list="personHistoryList" placeholder="Person / Vendor" oninput="renderPersonSuggestions()" style="width:100%;" />
+          <datalist id="personHistoryList"></datalist>
+        </div>
+        <input id="entryCrew" placeholder="Crew Tag (e.g. Nikhil)" />
+        <input id="entryNote" placeholder="Note / Bill details" />
+      </div>
+      <div id="personSuggestions" class="cat-pills"></div>
+      <div class="row-actions"><button class="primary" onclick="addEntry()">Save Entry</button></div>
+    </div>
+
+    <div class="card">
+      <strong>Category Breakdown</strong>
+      <div id="categoryBreakdown" class="cat-pills"></div>
+    </div>
+
+    <div class="card">
+      <strong>Person-Wise Issued Record</strong>
+      <div id="peopleSummaryList" style="margin-top:8px;"></div>
+    </div>
+
+    <div class="card">
+      <strong>Entries (<span id="entryCount">0</span>)</strong>
+      <div id="entriesList" style="margin-top:8px;"></div>
+    </div>
+  </div>
+
+  <!-- ARCHIVE VIEW -->
+  <div id="archiveView" class="hidden">
+    <div class="card">
+      <strong>Old Site Record (Name-Wise Archive)</strong>
+      <div id="archiveSiteList" class="row-actions"></div>
+    </div>
+    <div id="archiveDetailCard" class="card hidden">
+      <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+        <strong id="archiveTitle">-</strong>
+        <div class="row-actions" style="margin-top:0;">
+          <button onclick="shareArchiveWhatsApp()">WhatsApp Share</button>
+          <button onclick="exportArchiveCSV()">Export CSV</button>
+          <button onclick="reopenArchiveSite()">Reopen Site</button>
+        </div>
+      </div>
+      <div id="archiveSummary" class="meta"></div>
+      <div id="archiveCategories" class="cat-pills"></div>
+      <div id="archiveEntries" style="margin-top:10px;"></div>
+    </div>
+  </div>
+
+  <!-- JSON FILE VIEW -->
+  <div id="jsonView" class="hidden">
+    <div class="card">
+      <strong>JSON Snapshot & Safe Restore</strong>
+      <div class="meta">Full local backup file for safe transfer, 6-month audit archive, or merge restore.</div>
+      <div class="row-actions">
+        <button class="primary" onclick="exportJSON()">Download JSON Backup</button>
+        <button onclick="document.getElementById('jsonFileInput').click()">Import & Merge JSON</button>
+        <button onclick="copyJSONPreview()">Copy JSON to Clipboard</button>
+      </div>
+      <textarea id="jsonPreview" rows="10" style="width:100%;margin-top:10px;background:#0b1220;color:#e2e8f0;border:1px solid #334155;border-radius:10px;padding:10px;" readonly></textarea>
+    </div>
+  </div>
+
+  <!-- GO PRO VIEW -->
+  <div id="proView" class="hidden">
+    <div class="card">
+      <strong>Go Pro — Unlock Full Audit & Cloud Power</strong>
+      <div id="proStatusText" class="meta">Status: Free Mode (Ads Active)</div>
+      <div class="row-actions">
+        <button class="primary" onclick="startTrial()">Start 7-Day Free Trial</button>
+        <button class="warn" onclick="switchToFreeAds()">Switch to Free (Ad-Supported)</button>
+      </div>
+
+      <div class="plans-grid">
+        <div class="plan-card">
+          <div>
+            <strong>Monthly Pack</strong>
+            <div class="plan-price">₹30</div>
+            <div class="meta">30 days • Ad-free + Drive Sync</div>
+          </div>
+          <button class="gold" onclick="activatePlan('monthly', 30, 30)">Select Monthly</button>
+        </div>
+        <div class="plan-card">
+          <div>
+            <strong>Quarterly Pack</strong>
+            <div class="plan-price">₹75</div>
+            <div class="meta">90 days • Archive + CSV Export</div>
+          </div>
+          <button class="gold" onclick="activatePlan('quarterly', 90, 75)">Select Quarterly</button>
+        </div>
+        <div class="plan-card">
+          <div>
+            <strong>Half-Yearly (Test)</strong>
+            <div class="plan-price">₹60</div>
+            <div class="meta">180 days • Price above ₹99 recommended</div>
+          </div>
+          <button class="gold" onclick="activatePlan('half_yearly', 180, 60)">Select Half-Yearly</button>
+        </div>
+        <div class="plan-card">
+          <div>
+            <strong>Yearly Pack</strong>
+            <div class="plan-price">₹99</div>
+            <div class="meta">365 days • Best value (test anchor)</div>
+          </div>
+          <button class="gold" onclick="activatePlan('yearly', 365, 99)">Select Yearly</button>
+        </div>
+      </div>
+      <div class="meta" style="margin-top:10px;">
+        Note: Abhi yeh local/15-day test entitlement hai. Play Store launch ke waqt isko Google Play Billing purchase verification se connect karein.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Modal -->
+<div id="editModalBackdrop" class="modal-backdrop">
+  <div class="modal">
+    <strong>Edit Entry (Original Date & Time Locked)</strong>
+    <div id="editOrigStamp" class="meta"></div>
+    <div class="form-grid" style="margin-top:10px;">
+      <select id="editBucket"><option value="site">Site Pool</option><option value="personal">My Add Amt</option></select>
+      <select id="editType"><option value="OUT">OUT</option><option value="IN">IN</option></select>
+      <select id="editCategory">
+        <option>Food</option><option>Hotel</option><option>Fuel</option>
+        <option>Crew</option><option>Material</option><option>Advance</option><option>Other</option>
       </select>
-      <select id="mode">
-        <option value="Cash">Cash</option>
-        <option value="UPI">UPI</option>
-        <option value="Bank">Bank</option>
-      </select>
-      <input id="amount" type="number" inputmode="decimal" placeholder="Amount (₹)" />
+      <input id="editAmount" type="number" />
+      <input id="editPerson" placeholder="Person" />
+      <input id="editCrew" placeholder="Crew Tag" />
+      <input id="editNote" placeholder="Note" />
+      <input id="editBy" placeholder="Edited by (e.g. Umesh)" />
     </div>
-    <div class="row">
-      <input id="category" placeholder="Category (Food, Fuel, Crew)" list="catList" />
-      <input id="person" placeholder="Person / Vendor" list="personList" />
-    </div>
-    <div class="row">
-      <input id="note" placeholder="Note / Challan / Bill ref" />
-      <input id="editId" type="hidden" />
-      <button class="ghost" onclick="resetForm()">Clear Form</button>
-    </div>
-    <div class="actions">
-      <button class="primary" id="addBtn" onclick="saveEntry()">+ Add Entry</button>
-      <button class="save" onclick="selfSave(true)">Save Now</button>
-      <button class="ghost" onclick="exportCSV()">Export CSV</button>
-    </div>
-    <div style="margin-top:8px;display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-      <button class="ghost" onclick="exportJSON()">Backup JSON</button>
-      <label class="ghost" style="text-align:center;cursor:pointer;border-radius:10px;">
-        Restore JSON
-        <input type="file" accept=".json" style="display:none" onchange="importJSON(event)" />
-      </label>
+    <div class="row-actions">
+      <button class="primary" onclick="saveEditedEntry()">Save Audit Fix</button>
+      <button onclick="closeEditModal()">Cancel</button>
     </div>
   </div>
-
-  <div class="card">
-    <div class="mut" style="margin-bottom:6px;">Person-wise Net (Fund In − Expense)</div>
-    <div class="people" id="peopleSummary"></div>
-  </div>
-
-  <div class="card">
-    <div class="row3" style="margin-bottom:8px;">
-      <select id="fSite" onchange="render()"><option value="">All Sites</option></select>
-      <select id="fType" onchange="render()">
-        <option value="">All Types</option>
-        <option value="FUND">IN Only</option>
-        <option value="EXPENSE">OUT Only</option>
-      </select>
-      <input id="fSearch" placeholder="Search person/note..." oninput="render()" />
-    </div>
-    <div id="list"></div>
-  </div>
-
-  <datalist id="siteList"></datalist>
-  <datalist id="catList">
-    <option value="Food"><option value="Fuel"><option value="Crew"><option value="Material"><option value="Advance"><option value="Travel">
-  </datalist>
-  <datalist id="personList"></datalist>
 </div>
 
 <script>
-const KEY = "site_cash_ledger_v2";
-let state = loadState();
-let autoTimer = null;
+const STORAGE_KEY = "site_cash_ledger_v2";
+const LOW_POOL_THRESHOLD = 1000;
+const GOOGLE_CLIENT_ID = "";
 
-function nowParts() {
-  const d = new Date();
-  const yyyy = d.getFullYear();
-  const mm = String(d.getMonth() + 1).padStart(2, "0");
-  const dd = String(d.getDate()).padStart(2, "0");
-  const time = d.toLocaleTimeString("en-IN", { hour12: true, hour: "2-digit", minute: "2-digit", second: "2-digit" });
-  return { date: `${yyyy}-${mm}-${dd}`, time, iso: d.toISOString() };
+let state = loadState();
+let selectedTab = state.activeSite || "ALL";
+let currentView = "active";
+let selectedArchiveSite = null;
+let editingEntryId = null;
+let driveAccessToken = null;
+
+function defaultState() {
+  return {
+    sites: [{ name: "Ambala", status: "active" }],
+    activeSite: "Ambala",
+    entries: [],
+    pro: { tier: "free", plan: null, expiresAt: null, trialUsed: false },
+    meta: { lastLocalSave: null, lastDriveBackup: null, dirtySinceBackup: false }
+  };
 }
 
 function loadState() {
-  try { return JSON.parse(localStorage.getItem(KEY)) || { entries: [], lastSite: "" }; }
-  catch { return { entries: [], lastSite: "" }; }
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return defaultState();
+    const p = JSON.parse(raw);
+    return {
+      sites: Array.isArray(p.sites) && p.sites.length ? p.sites : [{ name: "Ambala", status: "active" }],
+      activeSite: p.activeSite || "Ambala",
+      entries: Array.isArray(p.entries) ? p.entries : [],
+      pro: Object.assign({ tier: "free", plan: null, expiresAt: null, trialUsed: false }, p.pro || {}),
+      meta: Object.assign({ lastLocalSave: null, lastDriveBackup: null, dirtySinceBackup: false }, p.meta || {})
+    };
+  } catch { return defaultState(); }
 }
 
-function saveLocal(label = "Auto-saved") {
-  localStorage.setItem(KEY, JSON.stringify(state));
-  const p = nowParts();
-  document.getElementById("saveStatus").textContent = `${label} ${p.time}`;
+function isProActive() {
+  if (!state.pro || state.pro.tier === "free" || !state.pro.expiresAt) return false;
+  return Date.now() < new Date(state.pro.expiresAt).getTime();
 }
 
-function scheduleAutoSave() {
-  clearTimeout(autoTimer);
-  document.getElementById("saveStatus").textContent = "Saving...";
-  autoTimer = setTimeout(() => saveLocal("Auto-saved"), 300);
+function requirePro(featureName) {
+  if (isProActive()) return true;
+  alert(`${featureName} Pro feature hai. 7-day trial ya Go Pro tab se unlock karein.`);
+  switchView("pro");
+  return false;
 }
 
-function selfSave(downloadBackup = false) {
-  saveLocal("Saved");
+function startTrial() {
+  if (state.pro.trialUsed) return alert("7-day free trial pehle hi use ho chuka hai.");
+  state.pro = {
+    tier: "trial",
+    plan: "7-Day Trial",
+    expiresAt: new Date(Date.now() + 7 * 86400000).toISOString(),
+    trialUsed: true
+  };
+  saveLocal(false);
+  render();
+  alert("7-Day Free Trial activated!");
 }
 
-
-function resetForm() {
-  document.getElementById("editId").value = "";
-  document.getElementById("amount").value = "";
-  document.getElementById("person").value = "";
-  document.getElementById("note").value = "";
-  document.getElementById("addBtn").textContent = "+ Add Entry";
+function activatePlan(planKey, days, price) {
+  state.pro = {
+    tier: "pro",
+    plan: `${planKey} (₹${price})`,
+    expiresAt: new Date(Date.now() + days * 86400000).toISOString(),
+    trialUsed: state.pro.trialUsed
+  };
+  saveLocal(false);
+  render();
+  alert(`Test Pro activated: ${planKey} - ₹${price}`);
 }
 
-function saveEntry() {
-  const editId = document.getElementById("editId").value;
-  const site = (document.getElementById("site").value || "General").trim();
-  const date = document.getElementById("date").value || nowParts().date;
-  const type = document.getElementById("type").value;
-  const mode = document.getElementById("mode").value;
-  const amount = Number(document.getElementById("amount").value);
-  const category = (document.getElementById("category").value || "General").trim();
-  const person = (document.getElementById("person").value || "Unassigned").trim();
-  const note = (document.getElementById("note").value || "").trim();
-  const stamp = nowParts();
+function switchToFreeAds() {
+  state.pro.tier = "free";
+  state.pro.plan = null;
+  state.pro.expiresAt = null;
+  saveLocal(false);
+  render();
+}
 
-  if (!amount || amount <= 0) return alert("Valid amount daalein");
+function saveLocal(markDirty = true) {
+  state.meta.lastLocalSave = new Date().toISOString();
+  if (markDirty) state.meta.dirtySinceBackup = true;
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  renderBackupBadge();
+}
 
-  if (editId) {
-    const idx = state.entries.findIndex(e => e.id === editId);
-    if (idx > -1) {
-      state.entries[idx] = {
-        ...state.entries[idx],
-        site, date, type, mode, amount, category, person, note,
-        updatedAt: stamp.iso,
-        updatedTime: stamp.time
-      };
-    }
-    resetForm();
+function renderBackupBadge() {
+  const el = document.getElementById("backupStatus");
+  if (!el) return;
+  if (state.meta.dirtySinceBackup) {
+    el.textContent = "Backup Pending";
+    el.className = "badge dirty";
   } else {
-    const dup = state.entries.find(e => e.date === date && e.site === site && e.type === type && e.amount === amount && e.person === person && e.note === note);
-    if (dup && !confirm("Same entry pehle se hai. Phir bhi add karein?")) return;
-
-    state.entries.unshift({
-      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
-      site, date,
-      inOutTime: stamp.time,
-      recordedAt: stamp.iso,
-      type, mode, amount, category, person, note
-    });
-    document.getElementById("amount").value = "";
-    document.getElementById("note").value = "";
+    const t = state.meta.lastDriveBackup ? new Date(state.meta.lastDriveBackup).toLocaleTimeString() : "Synced";
+    el.textContent = `Drive OK (${t})`;
+    el.className = "badge clean";
   }
+}
 
-  state.lastSite = site;
+function normalizeSite(name) { return String(name || "").trim().replace(/\s+/g, " "); }
+function toggleNewSiteBox(show) {
+  document.getElementById("newSiteBox").classList.toggle("hidden", !show);
+  if (show) document.getElementById("newSiteName").focus();
+}
+
+function createSite() {
+  const rawName = normalizeSite(document.getElementById("newSiteName").value);
+  if (!rawName) return alert("Site name daalein.");
+  const existing = state.sites.find(s => s.name.toLowerCase() === rawName.toLowerCase());
+  const finalName = existing ? existing.name : rawName;
+  if (!existing) state.sites.push({ name: finalName, status: "active" });
+  else existing.status = "active";
+
+  const poolAmt = Number(document.getElementById("newSitePool").value || 0);
+  const addAmt = Number(document.getElementById("newSiteAdd").value || 0);
+  const now = new Date();
+  if (poolAmt > 0) state.entries.push(makeEntry({ site: finalName, bucket: "site", type: "IN", category: "Advance", amount: poolAmt, person: "Opening", crew: "Incharge", note: "Opening Site Pool", now }));
+  if (addAmt > 0) state.entries.push(makeEntry({ site: finalName, bucket: "personal", type: "IN", category: "Advance", amount: addAmt, person: "Self", crew: "Incharge", note: "Opening My Add Amt", now }));
+
+  state.activeSite = finalName;
+  selectedTab = finalName;
+  document.getElementById("newSiteName").value = "";
+  document.getElementById("newSitePool").value = "";
+  document.getElementById("newSiteAdd").value = "";
+  toggleNewSiteBox(false);
+  saveLocal(true);
   render();
-  scheduleAutoSave();
 }
 
-function editEntry(id) {
-  const e = state.entries.find(x => x.id === id);
-  if (!e) return;
-  document.getElementById("editId").value = e.id;
-  document.getElementById("site").value = e.site;
-  document.getElementById("date").value = e.date;
-  document.getElementById("type").value = e.type;
-  document.getElementById("mode").value = e.mode || "Cash";
-  document.getElementById("amount").value = e.amount;
-  document.getElementById("category").value = e.category;
-  document.getElementById("person").value = e.person || "";
-  document.getElementById("note").value = e.note || "";
-  document.getElementById("addBtn").textContent = "Update Entry";
-  window.scrollTo({ top: 0, behavior: "smooth" });
+function makeEntry({ site, bucket, type, category, amount, person, crew, note, now = new Date() }) {
+  return {
+    id: "e_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+    site, bucket, type, category, amount: Number(amount),
+    person: (person || "").trim(), crew: (crew || "").trim(), note: (note || "").trim(),
+    date: now.toISOString().slice(0, 10), time: now.toTimeString().slice(0, 5),
+    editedAt: null, editedBy: null, editCount: 0
+  };
 }
 
-function deleteEntry(id) {
-  if (!confirm("Ye entry delete karni hai?")) return;
-  state.entries = state.entries.filter(x => x.id !== id);
+function addEntry() {
+  const site = state.activeSite;
+  const amount = Number(document.getElementById("entryAmount").value);
+  if (!site) return alert("Pehle site lock karein.");
+  if (!amount || amount <= 0) return alert("Valid amount daalein.");
+  state.entries.unshift(makeEntry({
+    site,
+    bucket: document.getElementById("entryBucket").value,
+    type: document.getElementById("entryType").value,
+    category: document.getElementById("entryCategory").value,
+    amount,
+    person: document.getElementById("entryPerson").value,
+    crew: document.getElementById("entryCrew").value,
+    note: document.getElementById("entryNote").value
+  }));
+  document.getElementById("entryAmount").value = "";
+  document.getElementById("entryNote").value = "";
+  saveLocal(true);
   render();
-  scheduleAutoSave();
 }
 
-function render() {
-  let fund = 0, exp = 0, cashNet = 0;
-  const sites = new Set(), persons = new Set(), personMap = {};
-
-  for (const e of state.entries) {
-    sites.add(e.site);
-    const p = e.person || "Unassigned";
-    persons.add(p);
-    if (!personMap[p]) personMap[p] = 0;
-
-    if (e.type === "FUND") {
-      fund += e.amount;
-      personMap[p] += e.amount;
-      if ((e.mode || "Cash") === "Cash") cashNet += e.amount;
-    } else {
-      exp += e.amount;
-      personMap[p] -= e.amount;
-      if ((e.mode || "Cash") === "Cash") cashNet -= e.amount;
+function calcSummary(entries) {
+  let sitePool = 0, addAmt = 0, totalOut = 0;
+  const catTotals = {};
+  for (const e of entries) {
+    const amt = Number(e.amount || 0);
+    if (e.bucket === "personal") addAmt += e.type === "IN" ? amt : -amt;
+    else sitePool += e.type === "IN" ? amt : -amt;
+    if (e.type === "OUT") {
+      totalOut += amt;
+      catTotals[e.category || "Other"] = (catTotals[e.category || "Other"] || 0) + amt;
     }
   }
+  return { sitePool, addAmt, cashInHand: sitePool + addAmt, totalOut, catTotals };
+}
 
-  document.getElementById("kFund").textContent = "₹" + fund.toLocaleString("en-IN");
-  document.getElementById("kExp").textContent = "₹" + exp.toLocaleString("en-IN");
-  document.getElementById("kBal").textContent = "₹" + (fund - exp).toLocaleString("en-IN");
-  document.getElementById("kCash").textContent = "₹" + cashNet.toLocaleString("en-IN");
+function getScopedEntries() {
+  return selectedTab === "ALL" ? state.entries : state.entries.filter(e => e.site === selectedTab);
+}
 
-  const fSite = document.getElementById("fSite");
-  const curSiteFilter = fSite.value;
-  fSite.innerHTML = `<option value="">All Sites</option>` + [...sites].map(s => `<option value="${s}">${s}</option>`).join("");
-  fSite.value = curSiteFilter;
+function getPersonStats(entries) {
+  const map = new Map();
+  for (const e of entries) {
+    const name = String(e.person || "").trim();
+    if (!name) continue;
+    const key = name.toLowerCase();
+    const cur = map.get(key) || { name, totalOut: 0, totalIn: 0, count: 0, lastDate: e.date || "", categories: {} };
+    const amt = Number(e.amount || 0);
+    if (e.type === "OUT") cur.totalOut += amt;
+    else cur.totalIn += amt;
+    cur.count += 1;
+    if ((e.date || "") >= cur.lastDate) cur.lastDate = e.date || "";
+    const cat = e.category || "Other";
+    cur.categories[cat] = (cur.categories[cat] || 0) + amt;
+    map.set(key, cur);
+  }
+  return [...map.values()].sort((a, b) => b.totalOut - a.totalOut);
+}
 
-  document.getElementById("siteList").innerHTML = [...sites].map(s => `<option value="${s}">`).join("");
-  document.getElementById("personList").innerHTML = [...persons].map(p => `<option value="${p}">`).join("");
+function renderPersonSuggestions() {
+  const cat = document.getElementById("entryCategory")?.value || "Food";
+  const typed = (document.getElementById("entryPerson")?.value || "").trim().toLowerCase();
+  const base = getScopedEntries().length ? getScopedEntries() : state.entries;
+  const scoreMap = new Map();
+  for (const e of base) {
+    const name = String(e.person || "").trim();
+    if (!name) continue;
+    const key = name.toLowerCase();
+    const prev = scoreMap.get(key) || { name, score: 0, catMatch: 0 };
+    prev.score += 1;
+    if (e.category === cat) prev.catMatch += 3;
+    scoreMap.set(key, prev);
+  }
+  const ranked = [...scoreMap.values()]
+    .filter(x => !typed || x.name.toLowerCase().includes(typed))
+    .sort((a, b) => (b.catMatch + b.score) - (a.catMatch + a.score))
+    .slice(0, 6);
 
-  const pEntries = Object.entries(personMap);
-  document.getElementById("peopleSummary").innerHTML = pEntries.length
-    ? pEntries.map(([name, val]) => `<div class="pchip"><b>${name}</b>: <span style="color:${val>=0?'var(--ok)':'var(--bad)'}">${val>=0?'+':''}₹${val.toLocaleString("en-IN")}</span></div>`).join("")
-    : `<span class="mut">No person data yet.</span>`;
+  const dl = document.getElementById("personHistoryList");
+  if (dl) dl.innerHTML = [...scoreMap.values()].map(x => `<option value="${escapeHtml(x.name)}"></option>`).join("");
 
-  const fType = document.getElementById("fType").value;
-  const q = (document.getElementById("fSearch").value || "").toLowerCase().trim();
+  const wrap = document.getElementById("personSuggestions");
+  if (!wrap) return;
+  wrap.innerHTML = ranked.length
+    ? ranked.map(x => `<button type="button" class="pill" onclick="pickSuggestedPerson('${escapeHtml(x.name.replace(/'/g, "\\'"))}')">${escapeHtml(x.name)}${x.catMatch ? ` (${cat})` : ""}</button>`).join("")
+    : `<span class="meta">Naya naam type karein — next time auto-suggest hoga.</span>`;
+}
 
-  const filtered = state.entries.filter(e => {
-    if (curSiteFilter && e.site !== curSiteFilter) return false;
-    if (fType && e.type !== fType) return false;
-    if (q && !`${e.site} ${e.person} ${e.category} ${e.note}`.toLowerCase().includes(q)) return false;
-    return true;
-  });
+function pickSuggestedPerson(name) {
+  const inp = document.getElementById("entryPerson");
+  if (inp) { inp.value = name; inp.focus(); }
+}
 
-  const list = document.getElementById("list");
-  if (!filtered.length) {
-    list.innerHTML = `<div class="mut">Koi matching entry nahi mili.</div>`;
+function renderPeopleSummary() {
+  const wrap = document.getElementById("peopleSummaryList");
+  if (!wrap) return;
+  const stats = getPersonStats(getScopedEntries());
+  if (!stats.length) {
+    wrap.innerHTML = `<div class="meta">Abhi kisi person ka issue record nahi hai.</div>`;
     return;
   }
-
-  list.innerHTML = filtered.map(e => `
-    <div class="item">
-      <div>
+  wrap.innerHTML = stats.map(p => {
+    const topCats = Object.entries(p.categories).map(([k, v]) => `${k}: ₹${v.toLocaleString("en-IN")}`).join(", ");
+    return `
+      <div class="entry">
         <div>
-          <b>${e.site}</b> · ${e.category}
-          <span class="badge">${e.type === "FUND" ? "IN" : "OUT"}</span>
-          <span class="badge">${e.mode || "Cash"}</span>
+          <strong>${escapeHtml(p.name)}</strong> • <span class="amt-out">Issued ₹${p.totalOut.toLocaleString("en-IN")}</span>
+          ${p.totalIn ? ` • <span class="amt-in">IN ₹${p.totalIn.toLocaleString("en-IN")}</span>` : ""}
+          <div class="meta">${p.count} entries • Last: ${p.lastDate || "-"} • ${escapeHtml(topCats)}</div>
         </div>
-        <div class="mut">Person: ${e.person || "Unassigned"} ${e.note ? "· " + e.note : ""}</div>
-        <div class="mut">Date: ${e.date} · Actual Time: ${e.inOutTime || "--:--:--"}</div>
       </div>
+    `;
+  }).join("");
+}
+
+function switchView(view) {
+  if (view === "archive" && !requirePro("Old Site Record Archive")) return;
+  currentView = view;
+  for (const id of ["activeView", "archiveView", "jsonView", "proView"]) {
+    document.getElementById(id).classList.toggle("hidden", id !== view + "View");
+  }
+  document.getElementById("modeActiveBtn").classList.toggle("active", view === "active");
+  document.getElementById("modeArchiveBtn").classList.toggle("active", view === "archive");
+  document.getElementById("modeJsonBtn").classList.toggle("active", view === "json");
+  render();
+}
+
+function archiveCurrentSite() {
+  if (!requirePro("Close / Archive Site")) return;
+  const target = selectedTab === "ALL" ? state.activeSite : selectedTab;
+  const siteObj = state.sites.find(s => s.name === target);
+  if (siteObj) siteObj.status = "archived";
+  const remaining = state.sites.filter(s => s.status === "active");
+  state.activeSite = remaining[0]?.name || "";
+  selectedTab = remaining[0]?.name || "ALL";
+  saveLocal(true);
+  render();
+}
+
+function reopenArchiveSite() {
+  if (!selectedArchiveSite) return;
+  const siteObj = state.sites.find(s => s.name === selectedArchiveSite);
+  if (siteObj) siteObj.status = "active";
+  state.activeSite = selectedArchiveSite;
+  selectedTab = selectedArchiveSite;
+  saveLocal(true);
+  switchView("active");
+}
+
+function openEditModal(id) {
+  const e = state.entries.find(x => x.id === id);
+  if (!e) return;
+  editingEntryId = id;
+  document.getElementById("editOrigStamp").textContent = `Original: ${e.date} ${e.time} | Site: ${e.site} | Edits: ${e.editCount || 0}`;
+  document.getElementById("editBucket").value = e.bucket || "site";
+  document.getElementById("editType").value = e.type;
+  document.getElementById("editCategory").value = e.category || "Other";
+  document.getElementById("editAmount").value = e.amount;
+  document.getElementById("editPerson").value = e.person || "";
+  document.getElementById("editCrew").value = e.crew || "";
+  document.getElementById("editNote").value = e.note || "";
+  document.getElementById("editBy").value = e.editedBy || "Incharge";
+  document.getElementById("editModalBackdrop").style.display = "flex";
+}
+
+function closeEditModal() {
+  editingEntryId = null;
+  document.getElementById("editModalBackdrop").style.display = "none";
+}
+
+function saveEditedEntry() {
+  const e = state.entries.find(x => x.id === editingEntryId);
+  if (!e) return;
+  const amt = Number(document.getElementById("editAmount").value);
+  if (!amt || amt <= 0) return alert("Valid amount daalein.");
+  e.bucket = document.getElementById("editBucket").value;
+  e.type = document.getElementById("editType").value;
+  e.category = document.getElementById("editCategory").value;
+  e.amount = amt;
+  e.person = document.getElementById("editPerson").value.trim();
+  e.crew = document.getElementById("editCrew").value.trim();
+  e.note = document.getElementById("editNote").value.trim();
+  e.editedBy = document.getElementById("editBy").value.trim() || "Incharge";
+  e.editedAt = new Date().toISOString();
+  e.editCount = (e.editCount || 0) + 1;
+  saveLocal(true);
+  closeEditModal();
+  render();
+}
+
+function renderEntryRow(e) {
+  const editedTag = e.editCount ? ` • Edited (${e.editCount}x)` : "";
+  const crewTag = e.crew ? ` • Crew: ${e.crew}` : "";
+  const personTag = e.person ? ` • ${e.person}` : "";
+  return `
+    <div class="entry">
       <div>
-        <div class="${e.type === "FUND" ? "in" : "out"}">${e.type === "FUND" ? "+" : "-"}₹${e.amount.toLocaleString("en-IN")}</div>
-        <div style="display:flex;gap:4px;margin-top:6px;justify-content:flex-end;">
-          <button class="edit" onclick="editEntry('${e.id}')">Edit</button>
-          <button class="danger" onclick="deleteEntry('${e.id}')">Del</button>
-        </div>
+        <div><strong>${e.site}</strong> • ${e.category} • <span class="${e.type === "IN" ? "amt-in" : "amt-out"}">${e.type} ₹${Number(e.amount).toLocaleString("en-IN")}</span></div>
+        <div class="meta">${e.date} ${e.time} • ${e.bucket === "personal" ? "My Add Amt" : "Site Pool"}${personTag}${crewTag}${editedTag}</div>
+        ${e.note ? `<div class="meta">${escapeHtml(e.note)}</div>` : ""}
       </div>
+      <div><button onclick="openEditModal('${e.id}')">Edit</button></div>
     </div>
-  `).join("");
+  `;
 }
 
-function exportJSON(silent = false) {
-  const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+}
+
+function buildWhatsAppText(label, entries) {
+  const s = calcSummary(entries);
+  const cats = Object.entries(s.catTotals).map(([k, v]) => `${k}: ₹${v.toLocaleString("en-IN")}`).join(", ") || "None";
+  return [
+    `*Cashman Report — ${label}*`,
+    `Site Pool: ₹${s.sitePool.toLocaleString("en-IN")}`,
+    `My Add Amt: ₹${s.addAmt.toLocaleString("en-IN")}`,
+    `Total OUT: ₹${s.totalOut.toLocaleString("en-IN")}`,
+    `Cash in Hand: ₹${s.cashInHand.toLocaleString("en-IN")}`,
+    `Categories: ${cats}`,
+    `Entries: ${entries.length}`
+  ].join("\n");
+}
+
+function shareCurrentWhatsApp() {
+  window.open("https://wa.me/?text=" + encodeURIComponent(buildWhatsAppText(selectedTab === "ALL" ? "All Active Sites" : selectedTab, getScopedEntries())), "_blank");
+}
+function shareArchiveWhatsApp() {
+  if (!selectedArchiveSite) return;
+  window.open("https://wa.me/?text=" + encodeURIComponent(buildWhatsAppText(selectedArchiveSite + " (Archive)", state.entries.filter(e => e.site === selectedArchiveSite))), "_blank");
+}
+
+function downloadFile(filename, content, mime) {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = `site-cash-ledger-${nowParts().date}.json`;
-  a.click();
-  if (!silent) document.getElementById("saveStatus").textContent = "JSON Saved";
+  a.href = url; a.download = filename; a.click();
+  URL.revokeObjectURL(url);
 }
 
-function importJSON(ev) {
-  const file = ev.target.files?.[0];
+function exportCSV(filename, entries) {
+  if (!requirePro("CSV Export")) return;
+  const rows = [
+    ["Date","Time","Site","Bucket","Type","Category","Amount","Person","Crew","Note","EditedCount"],
+    ...entries.map(e => [e.date, e.time, e.site, e.bucket, e.type, e.category, e.amount, e.person || "", e.crew || "", `"${String(e.note || "").replace(/"/g, '""')}"`, e.editCount || 0].join(","))
+  ];
+  downloadFile(filename, rows.join("\n"), "text/csv;charset=utf-8;");
+}
+function exportCurrentCSV() { exportCSV(`cashman-${(selectedTab === "ALL" ? "all-sites" : selectedTab).toLowerCase().replace(/\s+/g, "-")}.csv`, getScopedEntries()); }
+function exportArchiveCSV() { if (selectedArchiveSite) exportCSV(`cashman-archive-${selectedArchiveSite.toLowerCase().replace(/\s+/g, "-")}.csv`, state.entries.filter(e => e.site === selectedArchiveSite)); }
+function exportJSON() { downloadFile(`cashman-backup-${new Date().toISOString().slice(0,10)}.json`, JSON.stringify(state, null, 2), "application/json"); }
+function copyJSONPreview() { navigator.clipboard?.writeText(JSON.stringify(state, null, 2)); alert("JSON copied."); }
+
+function importJSONFile(ev) {
+  const file = ev.target.files[0];
   if (!file) return;
   const reader = new FileReader();
   reader.onload = () => {
     try {
-      const parsed = JSON.parse(reader.result);
-      if (!Array.isArray(parsed.entries)) return alert("Invalid JSON backup");
-      state = parsed;
-      saveLocal("Restored");
+      mergeStateById(JSON.parse(reader.result));
+      saveLocal(true);
       render();
-    } catch { alert("File read error"); }
+      alert("JSON merged safely.");
+    } catch { alert("Invalid JSON file."); }
   };
   reader.readAsText(file);
 }
 
-function exportCSV() {
-  const rows = [["Date","Actual Time","Site","IN/OUT","Mode","Category","Person","Amount","Note"]];
-  for (const e of state.entries) {
-    rows.push([e.date, e.inOutTime || "", e.site, e.type, e.mode || "Cash", e.category, e.person || "", e.amount, e.note || ""]);
+function mergeStateById(incoming) {
+  if (!incoming || typeof incoming !== "object") return;
+  const map = new Map(state.entries.map(e => [e.id, e]));
+  for (const e of (incoming.entries || [])) {
+    if (!e || !e.id) continue;
+    const prev = map.get(e.id);
+    if (!prev || (e.editCount || 0) >= (prev.editCount || 0)) map.set(e.id, e);
   }
-  const csv = rows.map(r => r.map(v => `"${String(v ?? "").replace(/"/g,'""')}"`).join(",")).join("\n");
-  const blob = new Blob([csv], { type: "text/csv" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = `site-cash-ledger-${nowParts().date}.csv`;
-  a.click();
+  state.entries = [...map.values()].sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
+  const siteMap = new Map(state.sites.map(s => [s.name.toLowerCase(), s]));
+  for (const s of (incoming.sites || [])) {
+    if (s && s.name && !siteMap.has(s.name.toLowerCase())) state.sites.push(s);
+  }
 }
 
-document.getElementById("date").value = nowParts().date;
-if (state.lastSite) document.getElementById("site").value = state.lastSite;
-setInterval(() => {
-  document.getElementById("clockNow").textContent = nowParts().time;
-}, 1000);
+function connectDrive() {
+  if (!requirePro("Google Drive Sync")) return;
+  if (!GOOGLE_CLIENT_ID || !window.google?.accounts?.oauth2) {
+    return alert("GOOGLE_CLIENT_ID set nahi hai. Abhi JSON File tab se backup/restore use karein.");
+  }
+  google.accounts.oauth2.initTokenClient({
+    client_id: GOOGLE_CLIENT_ID,
+    scope: "https://www.googleapis.com/auth/drive.file",
+    callback: (r) => { if (r.access_token) { driveAccessToken = r.access_token; alert("Drive connected."); } }
+  }).requestAccessToken();
+}
 
-window.addEventListener("visibilitychange", () => {
-  if (document.hidden) saveLocal("Bg-saved");
-});
+async function backupToDrive() {
+  if (!requirePro("Google Drive Backup")) return;
+  if (!driveAccessToken) return exportJSON();
+  const q = encodeURIComponent("name='cashman-backup.json' and trashed=false");
+  const s = await (await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}`, { headers: { Authorization: `Bearer ${driveAccessToken}` } })).json();
+  const id = s.files?.[0]?.id;
+  const form = new FormData();
+  form.append("metadata", new Blob([JSON.stringify({ name: "cashman-backup.json", mimeType: "application/json" })], { type: "application/json" }));
+  form.append("file", new Blob([JSON.stringify(state)], { type: "application/json" }));
+  const res = await fetch(id ? `https://www.googleapis.com/upload/drive/v3/files/${id}?uploadType=multipart` : "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart", {
+    method: id ? "PATCH" : "POST",
+    headers: { Authorization: `Bearer ${driveAccessToken}` },
+    body: form
+  });
+  if (res.ok) { state.meta.lastDriveBackup = new Date().toISOString(); state.meta.dirtySinceBackup = false; saveLocal(false); alert("Drive backup updated."); }
+}
 
-if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("./sw.js").catch(() => {});
+async function restoreFromDrive() {
+  if (!requirePro("Google Drive Restore")) return;
+  if (!driveAccessToken) return document.getElementById("jsonFileInput").click();
+  const q = encodeURIComponent("name='cashman-backup.json' and trashed=false");
+  const s = await (await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}`, { headers: { Authorization: `Bearer ${driveAccessToken}` } })).json();
+  const id = s.files?.[0]?.id;
+  if (!id) return alert("Drive backup not found.");
+  const remote = await (await fetch(`https://www.googleapis.com/drive/v3/files/${id}?alt=media`, { headers: { Authorization: `Bearer ${driveAccessToken}` } })).json();
+  mergeStateById(remote);
+  state.meta.lastDriveBackup = new Date().toISOString();
+  state.meta.dirtySinceBackup = false;
+  saveLocal(false);
+  render();
+  alert("Drive backup merged.");
+}
+
+function render() {
+  renderBackupBadge();
+  const proOk = isProActive();
+  document.getElementById("adSlot").classList.toggle("hidden", proOk);
+  document.getElementById("planBadge").textContent = proOk ? `${state.pro.plan || "Pro"}` : "Free Mode";
+  document.getElementById("planBadge").className = proOk ? "badge pro" : "badge";
+  document.getElementById("proStatusText").textContent = proOk
+    ? `Active: ${state.pro.plan} (Valid till ${new Date(state.pro.expiresAt).toLocaleDateString()})`
+    : "Status: Free Mode (Ads Active — Pro features locked)";
+
+  document.getElementById("activeSiteLabel").textContent = `Active: ${state.activeSite || "None"}`;
+  document.getElementById("formSiteName").textContent = state.activeSite || "None";
+  document.getElementById("jsonPreview").value = JSON.stringify(state, null, 2);
+
+  if (currentView === "active") {
+    const activeSites = state.sites.filter(s => s.status === "active");
+    document.getElementById("siteTabs").innerHTML = [
+      `<button class="${selectedTab === "ALL" ? "active" : ""}" onclick="selectedTab='ALL';render();">All Active</button>`,
+      ...activeSites.map(s => `<button class="${selectedTab === s.name ? "active" : ""}" onclick="state.activeSite='${s.name}';selectedTab='${s.name}';saveLocal(false);render();">${s.name}</button>`)
+    ].join("");
+
+    const entries = getScopedEntries();
+    const sum = calcSummary(entries);
+    document.getElementById("kpiSitePool").textContent = "₹" + sum.sitePool.toLocaleString("en-IN");
+    document.getElementById("kpiAddAmt").textContent = "₹" + sum.addAmt.toLocaleString("en-IN");
+    document.getElementById("kpiCashInHand").textContent = "₹" + sum.cashInHand.toLocaleString("en-IN");
+
+    const alertEl = document.getElementById("lowBalanceAlert");
+    if (selectedTab !== "ALL" && sum.sitePool <= LOW_POOL_THRESHOLD) {
+      alertEl.textContent = `Requirement Alert: ${selectedTab} ka Site Pool ₹${sum.sitePool.toLocaleString("en-IN")} bacha hai.`;
+      alertEl.classList.remove("hidden");
+    } else alertEl.classList.add("hidden");
+
+    const cats = Object.entries(sum.catTotals);
+    document.getElementById("categoryBreakdown").innerHTML = cats.length
+      ? cats.map(([k, v]) => `<span class="pill">${k}: ₹${v.toLocaleString("en-IN")}</span>`).join("")
+      : `<span class="meta">Abhi koi OUT expense nahi hai.</span>`;
+    renderPersonSuggestions();
+    renderPeopleSummary();
+    document.getElementById("entryCount").textContent = entries.length;
+    document.getElementById("entriesList").innerHTML = entries.length ? entries.map(renderEntryRow).join("") : `<div class="meta">Is site mein abhi koi entry nahi hai.</div>`;
+  } else if (currentView === "archive") {
+    const archivedSites = state.sites.filter(s => s.status === "archived");
+    document.getElementById("archiveSiteList").innerHTML = archivedSites.length
+      ? archivedSites.map(s => `<button class="${selectedArchiveSite === s.name ? "active" : ""}" onclick="selectedArchiveSite='${s.name}';render();">${s.name}</button>`).join("")
+      : `<span class="meta">Abhi koi site archive nahi hui.</span>`;
+    const detailCard = document.getElementById("archiveDetailCard");
+    if (!selectedArchiveSite) return detailCard.classList.add("hidden");
+    detailCard.classList.remove("hidden");
+    const entries = state.entries.filter(e => e.site === selectedArchiveSite);
+    const sum = calcSummary(entries);
+    document.getElementById("archiveTitle").textContent = `${selectedArchiveSite} — Full Audit Record`;
+    document.getElementById("archiveSummary").textContent = `Site Pool: ₹${sum.sitePool.toLocaleString("en-IN")} | My Add Amt: ₹${sum.addAmt.toLocaleString("en-IN")} | Total OUT: ₹${sum.totalOut.toLocaleString("en-IN")} | Entries: ${entries.length}`;
+    document.getElementById("archiveCategories").innerHTML = Object.entries(sum.catTotals).map(([k, v]) => `<span class="pill">${k}: ₹${v.toLocaleString("en-IN")}</span>`).join("") || `<span class="meta">No OUT expenses</span>`;
+    document.getElementById("archiveEntries").innerHTML = entries.map(renderEntryRow).join("");
+  }
 }
 
 render();
