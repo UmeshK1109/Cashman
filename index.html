@@ -476,7 +476,13 @@ function goTab(tab) {
     document.getElementById("bar-" + t)?.classList.toggle("active", t === tab);
   }
   render();
+}function localDateStr(now = new Date()) {
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
 }
+
 function openNewSiteModal() { document.getElementById("newSiteModal").classList.add("open"); }
 function closeNewSiteModal() { document.getElementById("newSiteModal").classList.remove("open"); }
 
@@ -506,7 +512,8 @@ function mkEntry(site, bucket, type, category, amount, person, note, now = new D
     id: "e_" + Date.now() + "_" + Math.random().toString(36).slice(2,6),
     site, bucket, type, category, amount: Number(amount),
     person: person.trim(), note: note.trim(),
-    date: now.toISOString().slice(0,10), time: now.toTimeString().slice(0,5),
+ date: localDateStr(now),
+    time: now.toTimeString().slice(0,5),
     editCount: 0, editedAt: null, editedBy: null
   };
 }
